@@ -1,0 +1,98 @@
+package com.campusreuse.market.service;
+
+import java.util.List;
+import com.campusreuse.market.domain.MarketGoods;
+
+/**
+ * 商品Service接口
+ * 
+ * @author ruoyi
+ * @date 2025-01-01
+ */
+public interface IMarketGoodsService 
+{
+    /**
+     * 查询商品
+     * 
+     * @param goodsId 商品主键
+     * @return 商品
+     */
+    public MarketGoods selectMarketGoodsById(Long goodsId);
+
+    /**
+     * 查询商品列表
+     * 
+     * @param marketGoods 商品
+     * @return 商品集合
+     */
+    public List<MarketGoods> selectMarketGoodsList(MarketGoods marketGoods);
+
+    /**
+     * 新增商品
+     * 
+     * @param marketGoods 商品
+     * @return 结果
+     */
+    public int insertMarketGoods(MarketGoods marketGoods);
+
+    /**
+     * 修改商品
+     * 
+     * @param marketGoods 商品
+     * @return 结果
+     */
+    public int updateMarketGoods(MarketGoods marketGoods);
+
+    /**
+     * 批量删除商品
+     * 
+     * @param goodsIds 需要删除的商品主键集合
+     * @return 结果
+     */
+    public int deleteMarketGoodsByIds(Long[] goodsIds);
+
+    /**
+     * 删除商品信息
+     * 
+     * @param goodsId 商品主键
+     * @return 结果
+     */
+    public int deleteMarketGoodsById(Long goodsId);
+
+    /**
+     * 增加浏览次数
+     * 
+     * @param goodsId 商品ID
+     * @return 结果
+     */
+    public int incrementViewCount(Long goodsId);
+
+    /**
+     * 更新收藏次数
+     * 
+     * @param goodsId 商品ID
+     * @param count 变化数量
+     * @return 结果
+     */
+    public int updateFavoriteCount(Long goodsId, Integer count);
+
+    /**
+     * 更新商品状态
+     * 
+     * @param goodsId 商品ID
+     * @param goodsStatus 商品状态
+     * @return 结果
+     */
+    public int updateGoodsStatus(Long goodsId, String goodsStatus);
+
+    /**
+     * 审核商品
+     * 
+     * @param goodsId 商品ID
+     * @param auditStatus 审核状态
+     * @param auditRemark 审核备注
+     * @return 结果
+     */
+    public int auditGoods(Long goodsId, String auditStatus, String auditRemark);
+}
+

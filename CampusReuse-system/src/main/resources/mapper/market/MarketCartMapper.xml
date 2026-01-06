@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campusreuse.market.mapper.MarketCartMapper">
+    
+    <resultMap type="MarketCart" id="MarketCartResult">
+        <result property="cartId"           column="cart_id"           />
+        <result property="userId"           column="user_id"           />
+        <result property="goodsId"          column="goods_id"          />
+        <result property="quantity"         column="quantity"          />
+        <result property="delFlag"          column="del_flag"          />
+        <result property="createBy"         column="create_by"          />
+        <result property="createTime"       column="create_time"        />
+        <result property="updateBy"         column="update_by"          />
+        <result property="updateTime"       column="update_time"       />
+        <result property="goodsTitle"       column="goods_title"       />
+        <result property="goodsImage"       column="goods_image"       />
+        <result property="goodsPrice"      column="goods_price"        />
+        <result property="goodsStatus"     column="goods_status"       />
+    </resultMap>
+
+    <sql id="selectMarketCartVo">
+        select c.cart_id, c.user_id, c.goods_id, c.quantity, c.del_flag, 
+               c.create_by, c.create_time, c.update_by, c.update_time,
+               g.goods_title, g.price as goods_price, g.goods_status,
+               case when g.images is not null and g.images != '' 
+                    then substring_index(g.images, ',', 1) 
+                    else '' end as goods_image
+        from market_cart c
+        left join market_goods g on c.goods_id = g.goods_id
+    </sql>
+
+    <select id="selectMarketCartList" parameterType="MarketCart" resultMap="MarketCartResult">
+        <include refid="selectMarketCartVo"/>
+        <where>  
+            c.del_flag = '0'
+            <if test="userId != null "> and c.user_id = #{userId}</if>
+            <if test="goodsId != null "> and c.goods_id = #{goodsId}</if>
+        </where>
+        order by c.create_time desc
+    </select>
+    
+    <select id="selectMarketCartById" parameterType="Long" resultMap="MarketCartResult">
+        <include refid="selectMarketCartVo"/>
+        where c.cart_id = #{cartId} and c.del_flag = '0'
+    </select>
+
+    <select id="selectCartByUserAndGoods" resultMap="MarketCartResult">
+        <include refid="selectMarketCartVo"/>
+        where c.user_id = #{userId} and c.goods_id = #{goodsId} and c.del_flag = '0'
+        limit 1
+    </select>
+        
+    <insert id="insertMarketCart" parameterType="MarketCart" useGeneratedKeys="true" keyProperty="cartId">
+        insert into market_cart
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userId != null">user_id,</if>
+            <if test="goodsId != null">goods_id,</if>
+            <if test="quantity != null">quantity,</if>
+            <if test="delFlag != null">del_flag,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="userId != null">#{userId},</if>
+            <if test="goodsId != null">#{goodsId},</if>
+            <if test="quantity != null">#{quantity},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMarketCart" parameterType="MarketCart">
+        update market_cart
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="quantity != null">quantity = #{quantity},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where cart_id = #{cartId}
+    </update>
+
+    <update id="updateCartQuantity">
+        update market_cart set quantity = #{quantity}, update_time = sysdate() where cart_id = #{cartId}
+    </update>
+
+    <delete id="deleteMarketCartById" parameterType="Long">
+        update market_cart set del_flag = '2' where cart_id = #{cartId}
+    </delete>
+
+    <delete id="deleteMarketCartByIds" parameterType="String">
+        update market_cart set del_flag = '2' where cart_id in 
+        <foreach item="cartId" collection="array" open="(" separator="," close=")">
+            #{cartId}
+        </foreach>
+    </delete>
+</mapper>
+
+

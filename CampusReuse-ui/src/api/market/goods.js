@@ -1,0 +1,80 @@
+import request from '@/utils/request'
+
+// 查询商品列表
+export function listGoods(query) {
+  return request({
+    url: '/market/goods/list',
+    method: 'get',
+    params: query
+  })
+}
+
+// 查询商品详细
+export function getGoods(goodsId) {
+  return request({
+    url: '/market/goods/' + goodsId,
+    method: 'get'
+  })
+}
+
+// 新增商品
+export function addGoods(data) {
+  return request({
+    url: '/market/goods',
+    method: 'post',
+    data: data
+  })
+}
+
+// 修改商品
+export function updateGoods(data) {
+  return request({
+    url: '/market/goods',
+    method: 'put',
+    data: data
+  })
+}
+
+// 删除商品
+export function delGoods(goodsIds) {
+  return request({
+    url: '/market/goods/' + goodsIds,
+    method: 'delete'
+  })
+}
+
+// 更新商品状态
+export function updateGoodsStatus(goodsId, goodsStatus) {
+  return request({
+    url: '/market/goods/status',
+    method: 'put',
+    data: {
+      goodsId,
+      goodsStatus
+    }
+  })
+}
+
+// 审核商品
+export function auditGoods(goodsId, auditStatus, auditRemark) {
+  return request({
+    url: '/market/goods/audit',
+    method: 'put',
+    data: {
+      goodsId,
+      auditStatus,
+      auditRemark
+    }
+  })
+}
+
+// 导出商品
+export function exportGoods(query) {
+  return request({
+    url: '/market/goods/export',
+    method: 'post',
+    params: query
+  })
+}
+
+

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campusreuse.market.mapper.MarketFavoriteMapper">
+    
+    <resultMap type="MarketFavorite" id="MarketFavoriteResult">
+        <result property="favoriteId"       column="favorite_id"       />
+        <result property="userId"           column="user_id"           />
+        <result property="goodsId"          column="goods_id"          />
+        <result property="delFlag"          column="del_flag"          />
+        <result property="createBy"         column="create_by"          />
+        <result property="createTime"       column="create_time"        />
+        <result property="updateBy"         column="update_by"          />
+        <result property="updateTime"       column="update_time"       />
+    </resultMap>
+
+    <sql id="selectMarketFavoriteVo">
+        select f.favorite_id, f.user_id, f.goods_id, f.del_flag, 
+               f.create_by, f.create_time, f.update_by, f.update_time
+        from market_favorite f
+    </sql>
+
+    <select id="selectMarketFavoriteList" parameterType="MarketFavorite" resultMap="MarketFavoriteResult">
+        <include refid="selectMarketFavoriteVo"/>
+        <where>  
+            f.del_flag = '0'
+            <if test="userId != null "> and f.user_id = #{userId}</if>
+            <if test="goodsId != null "> and f.goods_id = #{goodsId}</if>
+        </where>
+        order by f.create_time desc
+    </select>
+    
+    <select id="selectMarketFavoriteById" parameterType="Long" resultMap="MarketFavoriteResult">
+        <include refid="selectMarketFavoriteVo"/>
+        where f.favorite_id = #{favoriteId} and f.del_flag = '0'
+    </select>
+
+    <select id="selectFavoriteByUserAndGoods" resultMap="MarketFavoriteResult">
+        <include refid="selectMarketFavoriteVo"/>
+        where f.user_id = #{userId} and f.goods_id = #{goodsId} and f.del_flag = '0'
+        limit 1
+    </select>
+        
+    <insert id="insertMarketFavorite" parameterType="MarketFavorite" useGeneratedKeys="true" keyProperty="favoriteId">
+        insert into market_favorite
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userId != null">user_id,</if>
+            <if test="goodsId != null">goods_id,</if>
+            <if test="delFlag != null">del_flag,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="userId != null">#{userId},</if>
+            <if test="goodsId != null">#{goodsId},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMarketFavorite" parameterType="MarketFavorite">
+        update market_favorite
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+        </trim>
+        where favorite_id = #{favoriteId}
+    </update>
+
+    <delete id="deleteMarketFavoriteById" parameterType="Long">
+        update market_favorite set del_flag = '2' where favorite_id = #{favoriteId}
+    </delete>
+
+    <delete id="deleteMarketFavoriteByIds" parameterType="String">
+        update market_favorite set del_flag = '2' where favorite_id in 
+        <foreach item="favoriteId" collection="array" open="(" separator="," close=")">
+            #{favoriteId}
+        </foreach>
+    </delete>
+</mapper>
+
+

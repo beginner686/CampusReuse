@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campusreuse.market.mapper.MarketGoodsMapper">
+    
+    <resultMap type="MarketGoods" id="MarketGoodsResult">
+        <result property="goodsId"        column="goods_id"        />
+        <result property="goodsTitle"    column="goods_title"     />
+        <result property="goodsDesc"      column="goods_desc"      />
+        <result property="categoryId"     column="category_id"     />
+        <result property="price"         column="price"          />
+        <result property="originalPrice" column="original_price"  />
+        <result property="images"        column="images"         />
+        <result property="sellerId"       column="seller_id"      />
+        <result property="goodsStatus"   column="goods_status"   />
+        <result property="viewCount"     column="view_count"     />
+        <result property="favoriteCount" column="favorite_count"  />
+        <result property="contactWay"    column="contact_way"    />
+        <result property="location"      column="location"        />
+        <result property="isNew"         column="is_new"          />
+        <result property="delFlag"       column="del_flag"       />
+        <result property="auditStatus"   column="audit_status"   />
+        <result property="auditRemark"   column="audit_remark"    />
+        <result property="createBy"      column="create_by"       />
+        <result property="createTime"    column="create_time"    />
+        <result property="updateBy"      column="update_by"      />
+        <result property="updateTime"    column="update_time"    />
+        <result property="remark"        column="remark"         />
+        <result property="sellerNickName" column="seller_nick_name" />
+        <result property="categoryName"  column="category_name"   />
+    </resultMap>
+
+    <sql id="selectMarketGoodsVo">
+        select g.goods_id, g.goods_title, g.goods_desc, g.category_id, g.price, g.original_price, 
+               g.images, g.seller_id, g.goods_status, g.view_count, g.favorite_count, 
+               g.contact_way, g.location, g.is_new, g.del_flag, g.audit_status, g.audit_remark,
+               g.create_by, g.create_time, g.update_by, g.update_time, g.remark,
+               u.nick_name as seller_nick_name,
+               c.category_name
+        from market_goods g
+        left join sys_user u on g.seller_id = u.user_id
+        left join market_category c on g.category_id = c.category_id
+    </sql>
+
+    <select id="selectMarketGoodsList" parameterType="MarketGoods" resultMap="MarketGoodsResult">
+        <include refid="selectMarketGoodsVo"/>
+        <where>  
+            g.del_flag = '0'
+            <if test="goodsTitle != null  and goodsTitle != ''"> and g.goods_title like concat('%', #{goodsTitle}, '%')</if>
+            <if test="categoryId != null "> and g.category_id = #{categoryId}</if>
+            <if test="sellerId != null "> and g.seller_id = #{sellerId}</if>
+            <if test="goodsStatus != null  and goodsStatus != ''"> and g.goods_status = #{goodsStatus}</if>
+            <if test="auditStatus != null  and auditStatus != ''"> and g.audit_status = #{auditStatus}</if>
+            <if test="isNew != null  and isNew != ''"> and g.is_new = #{isNew}</if>
+            <if test="params.beginPrice != null and params.beginPrice != ''">
+                and g.price &gt;= #{params.beginPrice}
+            </if>
+            <if test="params.endPrice != null and params.endPrice != ''">
+                and g.price &lt;= #{params.endPrice}
+            </if>
+        </where>
+        order by g.create_time desc
+    </select>
+    
+    <select id="selectMarketGoodsById" parameterType="Long" resultMap="MarketGoodsResult">
+        <include refid="selectMarketGoodsVo"/>
+        where g.goods_id = #{goodsId} and g.del_flag = '0'
+    </select>
+        
+    <insert id="insertMarketGoods" parameterType="MarketGoods" useGeneratedKeys="true" keyProperty="goodsId">
+        insert into market_goods
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="goodsTitle != null and goodsTitle != ''">goods_title,</if>
+            <if test="goodsDesc != null">goods_desc,</if>
+            <if test="categoryId != null">category_id,</if>
+            <if test="price != null">price,</if>
+            <if test="originalPrice != null">original_price,</if>
+            <if test="images != null">images,</if>
+            <if test="sellerId != null">seller_id,</if>
+            <if test="goodsStatus != null">goods_status,</if>
+            <if test="viewCount != null">view_count,</if>
+            <if test="favoriteCount != null">favorite_count,</if>
+            <if test="contactWay != null">contact_way,</if>
+            <if test="location != null">location,</if>
+            <if test="isNew != null">is_new,</if>
+            <if test="delFlag != null">del_flag,</if>
+            <if test="auditStatus != null">audit_status,</if>
+            <if test="auditRemark != null">audit_remark,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="goodsTitle != null and goodsTitle != ''">#{goodsTitle},</if>
+            <if test="goodsDesc != null">#{goodsDesc},</if>
+            <if test="categoryId != null">#{categoryId},</if>
+            <if test="price != null">#{price},</if>
+            <if test="originalPrice != null">#{originalPrice},</if>
+            <if test="images != null">#{images},</if>
+            <if test="sellerId != null">#{sellerId},</if>
+            <if test="goodsStatus != null">#{goodsStatus},</if>
+            <if test="viewCount != null">#{viewCount},</if>
+            <if test="favoriteCount != null">#{favoriteCount},</if>
+            <if test="contactWay != null">#{contactWay},</if>
+            <if test="location != null">#{location},</if>
+            <if test="isNew != null">#{isNew},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+            <if test="auditStatus != null">#{auditStatus},</if>
+            <if test="auditRemark != null">#{auditRemark},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMarketGoods" parameterType="MarketGoods">
+        update market_goods
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="goodsTitle != null and goodsTitle != ''">goods_title = #{goodsTitle},</if>
+            <if test="goodsDesc != null">goods_desc = #{goodsDesc},</if>
+            <if test="categoryId != null">category_id = #{categoryId},</if>
+            <if test="price != null">price = #{price},</if>
+            <if test="originalPrice != null">original_price = #{originalPrice},</if>
+            <if test="images != null">images = #{images},</if>
+            <if test="goodsStatus != null">goods_status = #{goodsStatus},</if>
+            <if test="contactWay != null">contact_way = #{contactWay},</if>
+            <if test="location != null">location = #{location},</if>
+            <if test="isNew != null">is_new = #{isNew},</if>
+            <if test="auditStatus != null">audit_status = #{auditStatus},</if>
+            <if test="auditRemark != null">audit_remark = #{auditRemark},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where goods_id = #{goodsId}
+    </update>
+
+    <delete id="deleteMarketGoodsById" parameterType="Long">
+        update market_goods set del_flag = '2' where goods_id = #{goodsId}
+    </delete>
+
+    <delete id="deleteMarketGoodsByIds" parameterType="String">
+        update market_goods set del_flag = '2' where goods_id in 
+        <foreach item="goodsId" collection="array" open="(" separator="," close=")">
+            #{goodsId}
+        </foreach>
+    </delete>
+
+    <update id="updateViewCount" parameterType="Long">
+        update market_goods set view_count = view_count + 1 where goods_id = #{goodsId}
+    </update>
+
+    <update id="updateFavoriteCount">
+        update market_goods set favorite_count = favorite_count + #{count} where goods_id = #{goodsId}
+    </update>
+
+    <update id="updateGoodsStatus">
+        update market_goods set goods_status = #{goodsStatus} where goods_id = #{goodsId}
+    </update>
+</mapper>
+

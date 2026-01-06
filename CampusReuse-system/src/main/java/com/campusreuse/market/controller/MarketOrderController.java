@@ -1,0 +1,164 @@
+package com.campusreuse.market.controller;
+
+import java.util.List;
+import javax.servlet.http.HttpServletResponse;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import com.campusreuse.common.annotation.Log;
+import com.campusreuse.common.core.controller.BaseController;
+import com.campusreuse.common.core.domain.AjaxResult;
+import com.campusreuse.common.enums.BusinessType;
+import com.campusreuse.market.domain.MarketOrder;
+import com.campusreuse.market.service.IMarketOrderService;
+import com.campusreuse.common.utils.poi.ExcelUtil;
+import com.campusreuse.common.core.page.TableDataInfo;
+
+/**
+ * 订单Controller
+ * 
+ * @author ruoyi
+ * @date 2025-01-01
+ */
+@RestController
+@RequestMapping("/market/order")
+public class MarketOrderController extends BaseController
+{
+    @Autowired
+    private IMarketOrderService marketOrderService;
+
+    /**
+     * 查询订单列表
+     */
+    @GetMapping("/list")
+    public TableDataInfo list(MarketOrder marketOrder)
+    {
+        startPage();
+        List<MarketOrder> list = marketOrderService.selectMarketOrderList(marketOrder);
+        return getDataTable(list);
+    }
+
+    /**
+     * 导出订单列表
+     */
+    @PreAuthorize("@ss.hasPermi('market:order:export')")
+    @Log(title = "订单", businessType = BusinessType.EXPORT)
+    @PostMapping("/export")
+    public void export(HttpServletResponse response, MarketOrder marketOrder)
+    {
+        List<MarketOrder> list = marketOrderService.selectMarketOrderList(marketOrder);
+        ExcelUtil<MarketOrder> util = new ExcelUtil<MarketOrder>(MarketOrder.class);
+        util.exportExcel(response, list, "订单数据");
+    }
+
+    /**
+     * 获取订单详细信息
+     */
+    @GetMapping(value = "/{orderId}")
+    public AjaxResult getInfo(@PathVariable("orderId") Long orderId)
+    {
+        return success(marketOrderService.selectMarketOrderById(orderId));
+    }
+
+    /**
+     * 新增订单（创建订单）
+     */
+    @Log(title = "订单", businessType = BusinessType.INSERT)
+    @PostMapping
+    public AjaxResult add(@RequestBody MarketOrder marketOrder)
+    {
+        marketOrder.setBuyerId(getUserId());
+        marketOrder.setCreateBy(getUsername());
+        return toAjax(marketOrderService.createOrder(marketOrder));
+    }
+
+    /**
+     * 修改订单
+     */
+    @PreAuthorize("@ss.hasPermi('market:order:edit')")
+    @Log(title = "订单", businessType = BusinessType.UPDATE)
+    @PutMapping
+    public AjaxResult edit(@RequestBody MarketOrder marketOrder)
+    {
+        marketOrder.setUpdateBy(getUsername());
+        return toAjax(marketOrderService.updateMarketOrder(marketOrder));
+    }
+
+    /**
+     * 删除订单
+     */
+    @PreAuthorize("@ss.hasPermi('market:order:remove')")
+    @Log(title = "订单", businessType = BusinessType.DELETE)
+    @DeleteMapping("/{orderIds}")
+    public AjaxResult remove(@PathVariable Long[] orderIds)
+    {
+        return toAjax(marketOrderService.deleteMarketOrderByIds(orderIds));
+    }
+
+    /**
+     * 支付订单
+     */
+    @PostMapping("/pay/{orderId}")
+    public AjaxResult payOrder(@PathVariable("orderId") Long orderId, @RequestBody MarketOrder order)
+    {
+        return toAjax(marketOrderService.payOrder(orderId, order.getPayWay()));
+    }
+
+    /**
+     * 取消订单
+     */
+    @PostMapping("/cancel/{orderId}")
+    public AjaxResult cancelOrder(@PathVariable("orderId") Long orderId, @RequestBody MarketOrder order)
+    {
+        return toAjax(marketOrderService.cancelOrder(orderId, order.getCancelReason()));
+    }
+
+    /**
+     * 发货
+     */
+    @PreAuthorize("@ss.hasPermi('market:order:ship')")
+    @Log(title = "订单发货", businessType = BusinessType.UPDATE)
+    @PostMapping("/ship/{orderId}")
+    public AjaxResult shipOrder(@PathVariable("orderId") Long orderId)
+    {
+        return toAjax(marketOrderService.shipOrder(orderId));
+    }
+
+    /**
+     * 确认收货
+     */
+    @PostMapping("/receive/{orderId}")
+    public AjaxResult confirmReceive(@PathVariable("orderId") Long orderId)
+    {
+        return toAjax(marketOrderService.confirmReceive(orderId));
+    }
+
+    /**
+     * 申请退款
+     */
+    @PostMapping("/refund/{orderId}")
+    public AjaxResult applyRefund(@PathVariable("orderId") Long orderId, @RequestBody MarketOrder order)
+    {
+        return toAjax(marketOrderService.applyRefund(orderId, order.getRefundReason()));
+    }
+
+    /**
+     * 处理退款
+     */
+    @PreAuthorize("@ss.hasPermi('market:order:refund')")
+    @Log(title = "订单退款处理", businessType = BusinessType.UPDATE)
+    @PostMapping("/refund/process/{orderId}")
+    public AjaxResult processRefund(@PathVariable("orderId") Long orderId, @RequestBody MarketOrder order)
+    {
+        boolean isAgree = "1".equals(order.getOrderStatus());
+        return toAjax(marketOrderService.processRefund(orderId, isAgree));
+    }
+}
+
