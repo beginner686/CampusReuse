@@ -225,7 +225,6 @@
         <module>CampusReuse-admin</module>
         <module>CampusReuse-framework</module>
         <module>CampusReuse-system</module>
-        <module>CampusReuse-quartz</module>
         <module>CampusReuse-generator</module>
         <module>CampusReuse-common</module>
     </modules>
