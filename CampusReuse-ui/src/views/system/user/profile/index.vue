@@ -53,6 +53,18 @@
                   <el-tab-pane label="我的订单" name="myOrders">
                      <myOrders />
                   </el-tab-pane>
+                  <el-tab-pane label="我的收藏" name="myFavorites">
+                     <myFavorites />
+                  </el-tab-pane>
+                  <el-tab-pane label="浏览记录" name="myHistory">
+                     <myHistory />
+                  </el-tab-pane>
+                  <el-tab-pane label="消息通知" name="myMessage">
+                     <myMessage />
+                  </el-tab-pane>
+                  <el-tab-pane label="我的求购" name="myDemand">
+                     <myDemand />
+                  </el-tab-pane>
                </el-tabs>
             </el-card>
          </el-col>
@@ -66,6 +78,10 @@ import userInfo from "./userInfo"
 import resetPwd from "./resetPwd"
 import myGoods from "./myGoods"
 import myOrders from "./myOrders"
+import myFavorites from "./myFavorites"
+import myHistory from "./myHistory"
+import myMessage from "./myMessage"
+import myDemand from "./myDemand"
 import { getUserProfile } from "@/api/system/user"
 
 const route = useRoute()

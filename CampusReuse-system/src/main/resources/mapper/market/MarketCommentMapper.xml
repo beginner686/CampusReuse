@@ -7,6 +7,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <resultMap type="MarketComment" id="MarketCommentResult">
         <result property="commentId"        column="comment_id"        />
         <result property="goodsId"         column="goods_id"          />
+        <result property="demandId"        column="demand_id"         />
         <result property="userId"          column="user_id"           />
         <result property="parentId"        column="parent_id"          />
         <result property="content"          column="content"           />
@@ -25,7 +26,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </resultMap>
 
     <sql id="selectMarketCommentVo">
-        select c.comment_id, c.goods_id, c.user_id, c.parent_id, c.content, c.rating, c.images,
+        select c.comment_id, c.goods_id, c.demand_id, c.user_id, c.parent_id, c.content, c.rating, c.images,
                c.like_count, c.status, c.del_flag, c.create_by, c.create_time, c.update_by, c.update_time,
                u.nick_name as user_nick_name,
                u.avatar as user_avatar,
@@ -40,6 +41,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <where>  
             c.del_flag = '0'
             <if test="goodsId != null "> and c.goods_id = #{goodsId}</if>
+            <if test="demandId != null "> and c.demand_id = #{demandId}</if>
             <if test="userId != null "> and c.user_id = #{userId}</if>
             <if test="parentId != null "> and c.parent_id = #{parentId}</if>
             <if test="status != null and status != ''"> and c.status = #{status}</if>
@@ -57,11 +59,18 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         where c.goods_id = #{goodsId} and c.del_flag = '0' and c.status = '0'
         order by c.create_time desc
     </select>
+
+    <select id="selectCommentsByDemandId" parameterType="Long" resultMap="MarketCommentResult">
+        <include refid="selectMarketCommentVo"/>
+        where c.demand_id = #{demandId} and c.del_flag = '0' and c.status = '0'
+        order by c.create_time desc
+    </select>
         
     <insert id="insertMarketComment" parameterType="MarketComment" useGeneratedKeys="true" keyProperty="commentId">
         insert into market_comment
         <trim prefix="(" suffix=")" suffixOverrides=",">
             <if test="goodsId != null">goods_id,</if>
+            <if test="demandId != null">demand_id,</if>
             <if test="userId != null">user_id,</if>
             <if test="parentId != null">parent_id,</if>
             <if test="content != null and content != ''">content,</if>
@@ -77,6 +86,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
          </trim>
         <trim prefix="values (" suffix=")" suffixOverrides=",">
             <if test="goodsId != null">#{goodsId},</if>
+            <if test="demandId != null">#{demandId},</if>
             <if test="userId != null">#{userId},</if>
             <if test="parentId != null">#{parentId},</if>
             <if test="content != null and content != ''">#{content},</if>

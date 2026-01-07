@@ -9,8 +9,7 @@ import com.campusreuse.market.domain.MarketGoods;
  * @author ruoyi
  * @date 2025-01-01
  */
-public interface IMarketGoodsService 
-{
+public interface IMarketGoodsService {
     /**
      * 查询商品
      * 
@@ -71,7 +70,7 @@ public interface IMarketGoodsService
      * 更新收藏次数
      * 
      * @param goodsId 商品ID
-     * @param count 变化数量
+     * @param count   变化数量
      * @return 结果
      */
     public int updateFavoriteCount(Long goodsId, Integer count);
@@ -79,7 +78,7 @@ public interface IMarketGoodsService
     /**
      * 更新商品状态
      * 
-     * @param goodsId 商品ID
+     * @param goodsId     商品ID
      * @param goodsStatus 商品状态
      * @return 结果
      */
@@ -88,11 +87,27 @@ public interface IMarketGoodsService
     /**
      * 审核商品
      * 
-     * @param goodsId 商品ID
+     * @param goodsId     商品ID
      * @param auditStatus 审核状态
      * @param auditRemark 审核备注
      * @return 结果
      */
     public int auditGoods(Long goodsId, String auditStatus, String auditRemark);
-}
 
+    /**
+     * 查询商品大厅列表（仅已上架已审核的商品）
+     * 
+     * @param query 查询参数
+     * @return 商品VO列表
+     */
+    public List<com.campusreuse.market.domain.vo.GoodsMallVO> selectGoodsMallList(
+            com.campusreuse.market.domain.dto.GoodsMallQuery query);
+
+    /**
+     * 查询商品大厅详情
+     * 
+     * @param goodsId 商品ID
+     * @return 商品VO
+     */
+    public com.campusreuse.market.domain.vo.GoodsMallVO selectGoodsMallById(Long goodsId);
+}

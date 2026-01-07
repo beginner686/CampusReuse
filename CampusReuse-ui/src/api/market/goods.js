@@ -77,4 +77,21 @@ export function exportGoods(query) {
   })
 }
 
+// ============ 商品大厅接口（面向学生用户） ============
 
+// 查询商品大厅列表（仅已上架已审核的商品）
+export function listMallGoods(query) {
+  return request({
+    url: '/mall/goods/list',
+    method: 'get',
+    params: query
+  })
+}
+
+// 查询商品大厅详情
+export function getMallGoodsDetail(goodsId) {
+  return request({
+    url: '/mall/goods/' + goodsId,
+    method: 'get'
+  })
+}

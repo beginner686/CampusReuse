@@ -1,6 +1,7 @@
 package com.campusreuse.market.mapper;
 
 import java.util.List;
+import org.apache.ibatis.annotations.Param;
 import com.campusreuse.market.domain.MarketCart;
 
 /**
@@ -9,8 +10,7 @@ import com.campusreuse.market.domain.MarketCart;
  * @author ruoyi
  * @date 2025-01-01
  */
-public interface MarketCartMapper 
-{
+public interface MarketCartMapper {
     /**
      * 查询购物车
      * 
@@ -62,20 +62,18 @@ public interface MarketCartMapper
     /**
      * 根据用户ID和商品ID查询购物车
      * 
-     * @param userId 用户ID
+     * @param userId  用户ID
      * @param goodsId 商品ID
      * @return 购物车
      */
-    public MarketCart selectCartByUserAndGoods(Long userId, Long goodsId);
+    public MarketCart selectCartByUserAndGoods(@Param("userId") Long userId, @Param("goodsId") Long goodsId);
 
     /**
      * 更新购物车数量
      * 
-     * @param cartId 购物车ID
+     * @param cartId   购物车ID
      * @param quantity 数量
      * @return 结果
      */
-    public int updateCartQuantity(Long cartId, Integer quantity);
+    public int updateCartQuantity(@Param("cartId") Long cartId, @Param("quantity") Integer quantity);
 }
-
-

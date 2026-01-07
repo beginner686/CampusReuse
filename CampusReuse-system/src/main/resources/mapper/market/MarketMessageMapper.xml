@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campusreuse.market.mapper.MarketMessageMapper">
+    
+    <resultMap type="MarketMessage" id="MarketMessageResult">
+        <result property="messageId"    column="message_id"    />
+        <result property="userId"    column="user_id"    />
+        <result property="senderId"    column="sender_id"    />
+        <result property="messageType"    column="message_type"    />
+        <result property="title"    column="title"    />
+        <result property="content"    column="content"    />
+        <result property="targetId"    column="target_id"    />
+        <result property="isRead"    column="is_read"    />
+        <result property="delFlag"    column="del_flag"    />
+        <result property="createTime"    column="create_time"    />
+    </resultMap>
+
+    <sql id="selectMarketMessageVo">
+        select message_id, user_id, sender_id, message_type, title, content, target_id, is_read, del_flag, create_time from market_message
+    </sql>
+
+    <select id="selectMarketMessageList" parameterType="MarketMessage" resultMap="MarketMessageResult">
+        <include refid="selectMarketMessageVo"/>
+        <where>  
+            del_flag = '0'
+            <if test="userId != null "> and user_id = #{userId}</if>
+            <if test="senderId != null "> and sender_id = #{senderId}</if>
+            <if test="messageType != null  and messageType != ''"> and message_type = #{messageType}</if>
+            <if test="isRead != null  and isRead != ''"> and is_read = #{isRead}</if>
+        </where>
+        order by create_time desc
+    </select>
+    
+    <select id="selectMarketMessageByMessageId" parameterType="Long" resultMap="MarketMessageResult">
+        <include refid="selectMarketMessageVo"/>
+        where message_id = #{messageId}
+    </select>
+        
+    <insert id="insertMarketMessage" parameterType="MarketMessage" useGeneratedKeys="true" keyProperty="messageId">
+        insert into market_message
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userId != null">user_id,</if>
+            <if test="senderId != null">sender_id,</if>
+            <if test="messageType != null">message_type,</if>
+            <if test="title != null">title,</if>
+            <if test="content != null">content,</if>
+            <if test="targetId != null">target_id,</if>
+            <if test="isRead != null">is_read,</if>
+            <if test="delFlag != null">del_flag,</if>
+            <if test="createTime != null">create_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="userId != null">#{userId},</if>
+            <if test="senderId != null">#{senderId},</if>
+            <if test="messageType != null">#{messageType},</if>
+            <if test="title != null">#{title},</if>
+            <if test="content != null">#{content},</if>
+            <if test="targetId != null">#{targetId},</if>
+            <if test="isRead != null">#{isRead},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+            <if test="createTime != null">#{createTime},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMarketMessage" parameterType="MarketMessage">
+        update market_message
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="userId != null">user_id = #{userId},</if>
+            <if test="senderId != null">sender_id = #{senderId},</if>
+            <if test="messageType != null">message_type = #{messageType},</if>
+            <if test="title != null">title = #{title},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="targetId != null">target_id = #{targetId},</if>
+            <if test="isRead != null">is_read = #{isRead},</if>
+            <if test="delFlag != null">del_flag = #{delFlag},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+        </trim>
+        where message_id = #{messageId}
+    </update>
+
+    <delete id="deleteMarketMessageByMessageIds" parameterType="String">
+        update market_message set del_flag = '2' where message_id in 
+        <foreach item="messageId" collection="array" open="(" separator="," close=")">
+            #{messageId}
+        </foreach>
+    </delete>
+
+    <update id="readMarketMessageByMessageIds" parameterType="String">
+        update market_message set is_read = '1' where message_id in 
+        <foreach item="messageId" collection="array" open="(" separator="," close=")">
+            #{messageId}
+        </foreach>
+    </update>
+    
+    <select id="countUnreadMessage" resultType="int">
+        select count(1) from market_message where user_id = #{userId} and is_read = '0' and del_flag = '0'
+    </select>
+</mapper>

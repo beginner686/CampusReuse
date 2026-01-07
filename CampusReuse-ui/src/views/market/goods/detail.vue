@@ -3,12 +3,12 @@
     <el-card v-if="goodsInfo">
       <el-row :gutter="20">
         <!-- 商品图片 -->
-        <el-col :span="12">
+        <el-col :span="8">
           <el-image
             v-if="goodsInfo.images"
             :src="currentImage"
             fit="cover"
-            style="width: 100%; border-radius: 8px"
+            style="width: 100%; max-height: 400px; border-radius: 8px"
             :preview-src-list="imageList"
           />
           <div v-else class="no-image">暂无图片</div>
@@ -28,7 +28,7 @@
         </el-col>
 
         <!-- 商品信息 -->
-        <el-col :span="12">
+        <el-col :span="16">
           <div class="goods-detail">
             <h1>{{ goodsInfo.goodsTitle }}</h1>
             <div class="price-info">
@@ -104,6 +104,7 @@
               type="textarea"
               :rows="3"
               placeholder="请输入评论内容"
+              ref="commentInputRef"
             />
           </el-form-item>
           <el-form-item>
@@ -132,8 +133,9 @@
 </template>
 
 <script setup name="GoodsDetail">
-import { getGoods } from "@/api/market/goods"
-import { getCommentsByGoodsId, addComment } from "@/api/market/comment"
+import { getGoods, addGoods, addFavorite, delFavorite } from "@/api/market/goods"
+import { recordHistory } from "@/api/market/history"
+import { listComment, addComment, delComment, getCommentsByGoodsId } from "@/api/market/comment"
 import { addCart } from "@/api/market/cart"
 import { toggleFavorite, checkFavorite } from "@/api/market/favorite"
 import { createOrder } from "@/api/market/order"
@@ -148,6 +150,7 @@ const commentList = ref([])
 const isFavorited = ref(false)
 const currentImage = ref('')
 const imageList = ref([])
+const commentInputRef = ref(null)
 
 const commentForm = reactive({
   goodsId: null,
@@ -156,6 +159,18 @@ const commentForm = reactive({
   parentId: 0
 })
 
+// 图片服务器地址
+const baseUrl = import.meta.env.VITE_APP_BASE_API
+
+/** 获取完整图片URL */
+function getFullImageUrl(imagePath) {
+  if (!imagePath) return ''
+  if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+    return imagePath
+  }
+  return baseUrl + imagePath
+}
+
 /** 查询商品详情 */
 function getGoodsInfo() {
   const goodsId = route.params.goodsId
@@ -163,13 +178,33 @@ function getGoodsInfo() {
   getGoods(goodsId).then(response => {
     goodsInfo.value = response.data
     if (goodsInfo.value.images) {
-      imageList.value = goodsInfo.value.images.split(',')
+      // 拆分并添加baseUrl前缀
+      imageList.value = goodsInfo.value.images.split(',').map(img => getFullImageUrl(img))
       currentImage.value = imageList.value[0]
     }
     commentForm.goodsId = goodsId
     checkFavoriteStatus()
     getComments()
+    // 记录浏览历史
+    recordHistory(goodsId)
+    
+
+    
     loading.value = false
+
+    // 处理跳转动作（如定位到评论区）
+    nextTick(() => {
+      const action = route.query.action
+      if (action === 'comment') {
+        const commentSection = document.querySelector('.comment-section')
+        if (commentSection) {
+          commentSection.scrollIntoView({ behavior: 'smooth' })
+          if (commentInputRef.value) {
+            commentInputRef.value.focus()
+          }
+        }
+      }
+    })
   })
 }
 

@@ -1,6 +1,7 @@
 package com.campusreuse.market.mapper;
 
 import java.util.List;
+import org.apache.ibatis.annotations.Param;
 import com.campusreuse.market.domain.MarketFavorite;
 
 /**
@@ -9,8 +10,7 @@ import com.campusreuse.market.domain.MarketFavorite;
  * @author ruoyi
  * @date 2025-01-01
  */
-public interface MarketFavoriteMapper 
-{
+public interface MarketFavoriteMapper {
     /**
      * 查询收藏
      * 
@@ -62,11 +62,9 @@ public interface MarketFavoriteMapper
     /**
      * 根据用户ID和商品ID查询收藏
      * 
-     * @param userId 用户ID
+     * @param userId  用户ID
      * @param goodsId 商品ID
      * @return 收藏
      */
-    public MarketFavorite selectFavoriteByUserAndGoods(Long userId, Long goodsId);
+    public MarketFavorite selectFavoriteByUserAndGoods(@Param("userId") Long userId, @Param("goodsId") Long goodsId);
 }
-
-

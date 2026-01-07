@@ -46,7 +46,8 @@
 </template>
 
 <script setup>
-import { ElMessageBox } from 'element-plus'
+import { ElMessageBox, ElNotification } from 'element-plus'
+import { getToken } from '@/utils/auth'
 import Breadcrumb from '@/components/Breadcrumb'
 import TopNav from '@/components/TopNav'
 import Hamburger from '@/components/Hamburger'
@@ -98,6 +99,100 @@ function setLayout() {
 function toggleTheme() {
   settingsStore.toggleTheme()
 }
+
+// WebSocket 逻辑
+const socketUrl = ref("")
+const socket = ref(null)
+const lockReconnect = ref(false)
+const tt = ref(null)
+
+function initWebSocket() {
+  if (socket.value != null) {
+    socket.value.close()
+    socket.value = null
+  }
+  const token = getToken()
+  if (!token) return
+
+  // 动态获取 websocket 地址
+  const wsProtocol = location.protocol === 'https:' ? 'wss' : 'ws'
+  const wsHost = location.host
+  // 注意：这里假设后端 websocket 路径直接挂载在根路径下，或者需要通过代理转发
+  // 如果是前后端分离开发，通常需要根据 VITE_APP_BASE_API 或手动指定后端地址
+  // 这里暂时硬编码 ws://localhost:8080/websocket/message/{token} 用于演示，实际应从环境变量获取
+  const backendHost = "localhost:8081" 
+  socketUrl.value = `${wsProtocol}://${backendHost}/websocket/message/${token}`
+  
+  socket.value = new WebSocket(socketUrl.value)
+  socket.value.onopen = websocketOnOpen
+  socket.value.onerror = websocketOnError
+  socket.value.onmessage = websocketOnMessage
+  socket.value.onclose = websocketOnClose
+}
+
+function websocketOnOpen() {
+  console.log("WebSocket连接成功")
+  // 心跳检测重置
+  // heartCheck.reset().start()
+}
+
+function websocketOnError(e) {
+  console.log("WebSocket连接发生错误", e)
+  reconnect()
+}
+
+function websocketOnMessage(e) {
+  console.log("WebSocket收到消息:", e.data)
+  // 心跳响应
+  if (e.data === 'pong') {
+    return
+  }
+  try {
+    const msgObj = JSON.parse(e.data)
+    if (msgObj.type === 'notification') {
+       const content = msgObj.data.content
+       const title = msgObj.data.title || '新消息提醒'
+       ElNotification({
+         title: title,
+         message: content,
+         type: 'info',
+         duration: 5000,
+         onClick: () => {
+            // 点击通知跳转到消息中心
+            // router.push('/user/profile?tab=myMessage') // 需要 router 实例，这里得引入 router
+            // 因为在 setup 中，可以使用 useRouter
+         }
+       })
+    }
+  } catch (err) {
+     console.error("解析消息失败", err)
+  }
+}
+
+function websocketOnClose(e) {
+  console.log("WebSocket连接关闭", e)
+  reconnect()
+}
+
+function reconnect() {
+  if (lockReconnect.value) return
+  lockReconnect.value = true
+  // 没连接上会一直重连，设置延迟避免请求过多
+  tt.value && clearTimeout(tt.value)
+  tt.value = setTimeout(function () {
+    initWebSocket()
+    lockReconnect.value = false
+  }, 2000)
+}
+
+onMounted(() => {
+  if (getToken()) {
+    initWebSocket()
+  }
+})
+
+// 监听路由变化或登录状态变化可能需要重新连接，这里简单处理
+
 </script>
 
 <style lang='scss' scoped>

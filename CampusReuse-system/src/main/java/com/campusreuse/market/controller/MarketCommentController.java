@@ -29,8 +29,7 @@ import com.campusreuse.common.core.page.TableDataInfo;
  */
 @RestController
 @RequestMapping("/market/comment")
-public class MarketCommentController extends BaseController
-{
+public class MarketCommentController extends BaseController {
     @Autowired
     private IMarketCommentService marketCommentService;
 
@@ -38,8 +37,7 @@ public class MarketCommentController extends BaseController
      * 查询评论列表
      */
     @GetMapping("/list")
-    public TableDataInfo list(MarketComment marketComment)
-    {
+    public TableDataInfo list(MarketComment marketComment) {
         startPage();
         List<MarketComment> list = marketCommentService.selectMarketCommentList(marketComment);
         return getDataTable(list);
@@ -51,8 +49,7 @@ public class MarketCommentController extends BaseController
     @PreAuthorize("@ss.hasPermi('market:comment:export')")
     @Log(title = "评论", businessType = BusinessType.EXPORT)
     @PostMapping("/export")
-    public void export(HttpServletResponse response, MarketComment marketComment)
-    {
+    public void export(HttpServletResponse response, MarketComment marketComment) {
         List<MarketComment> list = marketCommentService.selectMarketCommentList(marketComment);
         ExcelUtil<MarketComment> util = new ExcelUtil<MarketComment>(MarketComment.class);
         util.exportExcel(response, list, "评论数据");
@@ -62,8 +59,7 @@ public class MarketCommentController extends BaseController
      * 获取评论详细信息
      */
     @GetMapping(value = "/{commentId}")
-    public AjaxResult getInfo(@PathVariable("commentId") Long commentId)
-    {
+    public AjaxResult getInfo(@PathVariable("commentId") Long commentId) {
         return success(marketCommentService.selectMarketCommentById(commentId));
     }
 
@@ -71,9 +67,17 @@ public class MarketCommentController extends BaseController
      * 获取商品评论列表（树形结构）
      */
     @GetMapping("/goods/{goodsId}")
-    public AjaxResult getCommentsByGoodsId(@PathVariable("goodsId") Long goodsId)
-    {
+    public AjaxResult getCommentsByGoodsId(@PathVariable("goodsId") Long goodsId) {
         List<MarketComment> list = marketCommentService.selectCommentsByGoodsId(goodsId);
+        return success(list);
+    }
+
+    /**
+     * 获取求购评论列表（树形结构）
+     */
+    @GetMapping("/demand/{demandId}")
+    public AjaxResult getCommentsByDemandId(@PathVariable("demandId") Long demandId) {
+        List<MarketComment> list = marketCommentService.selectCommentsByDemandId(demandId);
         return success(list);
     }
 
@@ -82,8 +86,7 @@ public class MarketCommentController extends BaseController
      */
     @Log(title = "评论", businessType = BusinessType.INSERT)
     @PostMapping
-    public AjaxResult add(@RequestBody MarketComment marketComment)
-    {
+    public AjaxResult add(@RequestBody MarketComment marketComment) {
         marketComment.setUserId(getUserId());
         marketComment.setCreateBy(getUsername());
         return toAjax(marketCommentService.insertMarketComment(marketComment));
@@ -95,8 +98,7 @@ public class MarketCommentController extends BaseController
     @PreAuthorize("@ss.hasPermi('market:comment:edit')")
     @Log(title = "评论", businessType = BusinessType.UPDATE)
     @PutMapping
-    public AjaxResult edit(@RequestBody MarketComment marketComment)
-    {
+    public AjaxResult edit(@RequestBody MarketComment marketComment) {
         marketComment.setUpdateBy(getUsername());
         return toAjax(marketCommentService.updateMarketComment(marketComment));
     }
@@ -107,9 +109,7 @@ public class MarketCommentController extends BaseController
     @PreAuthorize("@ss.hasPermi('market:comment:remove')")
     @Log(title = "评论", businessType = BusinessType.DELETE)
     @DeleteMapping("/{commentIds}")
-    public AjaxResult remove(@PathVariable Long[] commentIds)
-    {
+    public AjaxResult remove(@PathVariable Long[] commentIds) {
         return toAjax(marketCommentService.deleteMarketCommentByIds(commentIds));
     }
 }
-

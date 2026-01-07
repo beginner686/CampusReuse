@@ -2,15 +2,18 @@
   <div class="my-goods-container">
     <!-- 商品列表 -->
     <el-table v-loading="loading" :data="goodsList" style="width: 100%">
-      <el-table-column label="商品名称" prop="goodsName" min-width="180" show-overflow-tooltip />
-      <el-table-column label="价格" prop="goodsPrice" width="100" align="center">
+      <el-table-column label="商品名称" prop="goodsTitle" min-width="180" show-overflow-tooltip />
+      <el-table-column label="价格" prop="price" width="100" align="center">
         <template #default="scope">
-          <span class="price-text">¥{{ scope.row.goodsPrice }}</span>
+          <span class="price-text">¥{{ scope.row.price }}</span>
         </template>
       </el-table-column>
       <el-table-column label="商品状态" prop="goodsStatus" width="100" align="center">
         <template #default="scope">
-          <dict-tag :options="goods_status" :value="scope.row.goodsStatus" />
+          <el-tag v-if="scope.row.goodsStatus === '0'" type="success">在售</el-tag>
+          <el-tag v-else-if="scope.row.goodsStatus === '1'" type="info">已售</el-tag>
+          <el-tag v-else-if="scope.row.goodsStatus === '2'" type="danger">下架</el-tag>
+          <el-tag v-else type="warning">待审核</el-tag>
         </template>
       </el-table-column>
       <el-table-column label="发布时间" prop="createTime" width="160" align="center" />
@@ -55,9 +58,6 @@ const queryParams = ref({
   createBy: null
 })
 
-// 商品状态字典
-const { goods_status } = proxy.useDict("goods_status")
-
 /** 查询我的商品列表 */
 function getList() {
   loading.value = true
@@ -75,17 +75,17 @@ function getList() {
 
 /** 查看商品详情 */
 function handleView(row) {
-  router.push({ path: '/market/goods/detail/' + row.goodsId })
+  router.push({ path: '/member/goods/detail/' + row.goodsId })
 }
 
 /** 编辑商品 */
 function handleEdit(row) {
-  router.push({ path: '/market/goods/edit/' + row.goodsId })
+  router.push({ path: '/member/goods/edit/' + row.goodsId })
 }
 
 /** 发布商品 */
 function handlePublish() {
-  router.push({ path: '/market/goods/add' })
+  router.push({ path: '/member/goods/add' })
 }
 
 onMounted(() => {

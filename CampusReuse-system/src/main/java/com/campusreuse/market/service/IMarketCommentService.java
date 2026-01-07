@@ -9,8 +9,7 @@ import com.campusreuse.market.domain.MarketComment;
  * @author ruoyi
  * @date 2025-01-01
  */
-public interface IMarketCommentService 
-{
+public interface IMarketCommentService {
     /**
      * 查询评论
      * 
@@ -66,5 +65,12 @@ public interface IMarketCommentService
      * @return 评论集合
      */
     public List<MarketComment> selectCommentsByGoodsId(Long goodsId);
-}
 
+    /**
+     * 查询求购的所有评论（树形结构）
+     * 
+     * @param demandId 求购ID
+     * @return 评论集合
+     */
+    public List<MarketComment> selectCommentsByDemandId(Long demandId);
+}

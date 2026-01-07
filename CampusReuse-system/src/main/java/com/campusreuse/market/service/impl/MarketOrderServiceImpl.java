@@ -20,13 +20,15 @@ import com.campusreuse.market.service.IMarketOrderService;
  * @date 2025-01-01
  */
 @Service
-public class MarketOrderServiceImpl implements IMarketOrderService 
-{
+public class MarketOrderServiceImpl implements IMarketOrderService {
     @Autowired
     private MarketOrderMapper marketOrderMapper;
 
     @Autowired
     private MarketGoodsMapper marketGoodsMapper;
+
+    @Autowired
+    private com.campusreuse.market.service.IMarketMessageService marketMessageService;
 
     /**
      * 查询订单
@@ -35,8 +37,7 @@ public class MarketOrderServiceImpl implements IMarketOrderService
      * @return 订单
      */
     @Override
-    public MarketOrder selectMarketOrderById(Long orderId)
-    {
+    public MarketOrder selectMarketOrderById(Long orderId) {
         return marketOrderMapper.selectMarketOrderById(orderId);
     }
 
@@ -47,8 +48,7 @@ public class MarketOrderServiceImpl implements IMarketOrderService
      * @return 订单
      */
     @Override
-    public List<MarketOrder> selectMarketOrderList(MarketOrder marketOrder)
-    {
+    public List<MarketOrder> selectMarketOrderList(MarketOrder marketOrder) {
         return marketOrderMapper.selectMarketOrderList(marketOrder);
     }
 
@@ -59,8 +59,7 @@ public class MarketOrderServiceImpl implements IMarketOrderService
      * @return 结果
      */
     @Override
-    public int insertMarketOrder(MarketOrder marketOrder)
-    {
+    public int insertMarketOrder(MarketOrder marketOrder) {
         marketOrder.setCreateTime(DateUtils.getNowDate());
         marketOrder.setDelFlag("0");
         return marketOrderMapper.insertMarketOrder(marketOrder);
@@ -73,8 +72,7 @@ public class MarketOrderServiceImpl implements IMarketOrderService
      * @return 结果
      */
     @Override
-    public int updateMarketOrder(MarketOrder marketOrder)
-    {
+    public int updateMarketOrder(MarketOrder marketOrder) {
         marketOrder.setUpdateTime(DateUtils.getNowDate());
         return marketOrderMapper.updateMarketOrder(marketOrder);
     }
@@ -86,8 +84,7 @@ public class MarketOrderServiceImpl implements IMarketOrderService
      * @return 结果
      */
     @Override
-    public int deleteMarketOrderByIds(Long[] orderIds)
-    {
+    public int deleteMarketOrderByIds(Long[] orderIds) {
         return marketOrderMapper.deleteMarketOrderByIds(orderIds);
     }
 
@@ -98,8 +95,7 @@ public class MarketOrderServiceImpl implements IMarketOrderService
      * @return 结果
      */
     @Override
-    public int deleteMarketOrderById(Long orderId)
-    {
+    public int deleteMarketOrderById(Long orderId) {
         return marketOrderMapper.deleteMarketOrderById(orderId);
     }
 
@@ -110,8 +106,7 @@ public class MarketOrderServiceImpl implements IMarketOrderService
      * @return 订单
      */
     @Override
-    public MarketOrder selectMarketOrderByOrderNo(String orderNo)
-    {
+    public MarketOrder selectMarketOrderByOrderNo(String orderNo) {
         return marketOrderMapper.selectMarketOrderByOrderNo(orderNo);
     }
 
@@ -123,8 +118,7 @@ public class MarketOrderServiceImpl implements IMarketOrderService
      */
     @Override
     @Transactional
-    public int createOrder(MarketOrder marketOrder)
-    {
+    public int createOrder(MarketOrder marketOrder) {
         // 生成订单编号
         String orderNo = "ORD" + System.currentTimeMillis();
         marketOrder.setOrderNo(orderNo);
@@ -135,33 +129,36 @@ public class MarketOrderServiceImpl implements IMarketOrderService
 
         // 获取商品信息并保存快照
         MarketGoods goods = marketGoodsMapper.selectMarketGoodsById(marketOrder.getGoodsId());
-        if (goods != null)
-        {
+        if (goods != null) {
+            marketOrder.setSellerId(goods.getSellerId());
             marketOrder.setGoodsTitle(goods.getGoodsTitle());
-            if (StringUtils.isNotEmpty(goods.getImages()))
-            {
+            if (StringUtils.isNotEmpty(goods.getImages())) {
                 String[] images = goods.getImages().split(",");
                 marketOrder.setGoodsImage(images[0]);
             }
         }
 
-        return marketOrderMapper.insertMarketOrder(marketOrder);
+        int rows = marketOrderMapper.insertMarketOrder(marketOrder);
+        if (rows > 0 && goods != null) {
+            marketMessageService.sendNotification(goods.getSellerId(), "新订单通知",
+                    "您的商品【" + goods.getGoodsTitle() + "】有了新的订单，请及时处理。", "2", rows > 0 ? marketOrder.getOrderId() : null,
+                    marketOrder.getBuyerId());
+        }
+        return rows;
     }
 
     /**
      * 支付订单
      * 
      * @param orderId 订单ID
-     * @param payWay 支付方式
+     * @param payWay  支付方式
      * @return 结果
      */
     @Override
     @Transactional
-    public int payOrder(Long orderId, String payWay)
-    {
+    public int payOrder(Long orderId, String payWay) {
         MarketOrder order = marketOrderMapper.selectMarketOrderById(orderId);
-        if (order == null || !"0".equals(order.getOrderStatus()))
-        {
+        if (order == null || !"0".equals(order.getOrderStatus())) {
             return 0;
         }
 
@@ -176,23 +173,26 @@ public class MarketOrderServiceImpl implements IMarketOrderService
         // 更新商品状态为已售
         marketGoodsMapper.updateGoodsStatus(order.getGoodsId(), "1");
 
-        return marketOrderMapper.updateMarketOrder(updateOrder);
+        int rows = marketOrderMapper.updateMarketOrder(updateOrder);
+        if (rows > 0) {
+            marketMessageService.sendNotification(order.getSellerId(), "订单已支付",
+                    "订单【" + order.getOrderNo() + "】买家已付款，请尽快发货。", "2", orderId, order.getBuyerId());
+        }
+        return rows;
     }
 
     /**
      * 取消订单
      * 
-     * @param orderId 订单ID
+     * @param orderId      订单ID
      * @param cancelReason 取消原因
      * @return 结果
      */
     @Override
     @Transactional
-    public int cancelOrder(Long orderId, String cancelReason)
-    {
+    public int cancelOrder(Long orderId, String cancelReason) {
         MarketOrder order = marketOrderMapper.selectMarketOrderById(orderId);
-        if (order == null || !"0".equals(order.getOrderStatus()))
-        {
+        if (order == null || !"0".equals(order.getOrderStatus())) {
             return 0;
         }
 
@@ -212,15 +212,22 @@ public class MarketOrderServiceImpl implements IMarketOrderService
      * @return 结果
      */
     @Override
-    public int shipOrder(Long orderId)
-    {
+    public int shipOrder(Long orderId) {
         MarketOrder updateOrder = new MarketOrder();
         updateOrder.setOrderId(orderId);
         updateOrder.setOrderStatus("2"); // 待收货
         updateOrder.setShipTime(new Date());
         updateOrder.setUpdateTime(DateUtils.getNowDate());
 
-        return marketOrderMapper.updateMarketOrder(updateOrder);
+        int rows = marketOrderMapper.updateMarketOrder(updateOrder);
+        if (rows > 0) {
+            MarketOrder order = marketOrderMapper.selectMarketOrderById(orderId);
+            if (order != null) {
+                marketMessageService.sendNotification(order.getBuyerId(), "订单已发货",
+                        "您的订单【" + order.getOrderNo() + "】已发货，请注意查收。", "2", orderId, order.getSellerId());
+            }
+        }
+        return rows;
     }
 
     /**
@@ -230,34 +237,48 @@ public class MarketOrderServiceImpl implements IMarketOrderService
      * @return 结果
      */
     @Override
-    public int confirmReceive(Long orderId)
-    {
+    public int confirmReceive(Long orderId) {
         MarketOrder updateOrder = new MarketOrder();
         updateOrder.setOrderId(orderId);
         updateOrder.setOrderStatus("3"); // 已完成
         updateOrder.setReceiveTime(new Date());
         updateOrder.setUpdateTime(DateUtils.getNowDate());
 
-        return marketOrderMapper.updateMarketOrder(updateOrder);
+        int rows = marketOrderMapper.updateMarketOrder(updateOrder);
+        if (rows > 0) {
+            MarketOrder order = marketOrderMapper.selectMarketOrderById(orderId);
+            if (order != null) {
+                marketMessageService.sendNotification(order.getSellerId(), "订单已收货", "买家已确认收货，交易完成。", "2", orderId,
+                        order.getBuyerId());
+            }
+        }
+        return rows;
     }
 
     /**
      * 申请退款
      * 
-     * @param orderId 订单ID
+     * @param orderId      订单ID
      * @param refundReason 退款原因
      * @return 结果
      */
     @Override
-    public int applyRefund(Long orderId, String refundReason)
-    {
+    public int applyRefund(Long orderId, String refundReason) {
         MarketOrder updateOrder = new MarketOrder();
         updateOrder.setOrderId(orderId);
         updateOrder.setOrderStatus("5"); // 退款中
         updateOrder.setRefundReason(refundReason);
         updateOrder.setUpdateTime(DateUtils.getNowDate());
 
-        return marketOrderMapper.updateMarketOrder(updateOrder);
+        int rows = marketOrderMapper.updateMarketOrder(updateOrder);
+        if (rows > 0) {
+            MarketOrder order = marketOrderMapper.selectMarketOrderById(orderId);
+            if (order != null) {
+                marketMessageService.sendNotification(order.getSellerId(), "申请退款通知", "买家申请退款，原因：" + refundReason, "2",
+                        orderId, order.getBuyerId());
+            }
+        }
+        return rows;
     }
 
     /**
@@ -269,31 +290,32 @@ public class MarketOrderServiceImpl implements IMarketOrderService
      */
     @Override
     @Transactional
-    public int processRefund(Long orderId, boolean isAgree)
-    {
+    public int processRefund(Long orderId, boolean isAgree) {
         MarketOrder order = marketOrderMapper.selectMarketOrderById(orderId);
-        if (order == null || !"5".equals(order.getOrderStatus()))
-        {
+        if (order == null || !"5".equals(order.getOrderStatus())) {
             return 0;
         }
 
         MarketOrder updateOrder = new MarketOrder();
         updateOrder.setOrderId(orderId);
-        
-        if (isAgree)
-        {
+
+        if (isAgree) {
             updateOrder.setOrderStatus("6"); // 已退款
             // 恢复商品状态为在售
             marketGoodsMapper.updateGoodsStatus(order.getGoodsId(), "0");
-        }
-        else
-        {
+        } else {
             // 拒绝退款，恢复原状态
             updateOrder.setOrderStatus(order.getOrderStatus());
         }
         updateOrder.setUpdateTime(DateUtils.getNowDate());
 
-        return marketOrderMapper.updateMarketOrder(updateOrder);
+        int rows = marketOrderMapper.updateMarketOrder(updateOrder);
+        if (rows > 0) {
+            String title = isAgree ? "退款申请已通过" : "退款申请已拒绝";
+            String content = isAgree ? "商家已同意您的退款申请，款项将原路返回。" : "商家拒绝了您的退款申请。";
+            marketMessageService.sendNotification(order.getBuyerId(), title, content, "2", orderId,
+                    order.getSellerId());
+        }
+        return rows;
     }
 }
-

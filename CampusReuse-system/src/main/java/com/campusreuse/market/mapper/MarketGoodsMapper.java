@@ -1,6 +1,7 @@
 package com.campusreuse.market.mapper;
 
 import java.util.List;
+import org.apache.ibatis.annotations.Param;
 import com.campusreuse.market.domain.MarketGoods;
 
 /**
@@ -9,8 +10,7 @@ import com.campusreuse.market.domain.MarketGoods;
  * @author ruoyi
  * @date 2025-01-01
  */
-public interface MarketGoodsMapper 
-{
+public interface MarketGoodsMapper {
     /**
      * 查询商品
      * 
@@ -71,18 +71,34 @@ public interface MarketGoodsMapper
      * 更新商品收藏次数
      * 
      * @param goodsId 商品ID
-     * @param count 变化数量（正数增加，负数减少）
+     * @param count   变化数量（正数增加，负数减少）
      * @return 结果
      */
-    public int updateFavoriteCount(Long goodsId, Integer count);
+    public int updateFavoriteCount(@Param("goodsId") Long goodsId, @Param("count") Integer count);
 
     /**
      * 更新商品状态
      * 
-     * @param goodsId 商品ID
+     * @param goodsId     商品ID
      * @param goodsStatus 商品状态
      * @return 结果
      */
-    public int updateGoodsStatus(Long goodsId, String goodsStatus);
-}
+    public int updateGoodsStatus(@Param("goodsId") Long goodsId, @Param("goodsStatus") String goodsStatus);
 
+    /**
+     * 查询商品大厅列表（仅已上架已审核的商品）
+     * 
+     * @param query 查询参数
+     * @return 商品VO列表
+     */
+    public java.util.List<com.campusreuse.market.domain.vo.GoodsMallVO> selectGoodsMallList(
+            com.campusreuse.market.domain.dto.GoodsMallQuery query);
+
+    /**
+     * 查询商品大厅详情（仅已上架已审核的商品）
+     * 
+     * @param goodsId 商品ID
+     * @return 商品VO
+     */
+    public com.campusreuse.market.domain.vo.GoodsMallVO selectGoodsMallById(Long goodsId);
+}

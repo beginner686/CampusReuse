@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campusreuse.market.mapper.MarketHistoryMapper">
+    
+    <resultMap type="MarketHistory" id="MarketHistoryResult">
+        <result property="historyId"    column="history_id"    />
+        <result property="userId"    column="user_id"    />
+        <result property="goodsId"    column="goods_id"    />
+        <result property="viewTime"    column="view_time"    />
+        <result property="goodsTitle"    column="goods_title"    />
+        <result property="images"    column="images"    />
+        <result property="price"    column="price"    />
+        <result property="goodsStatus"    column="goods_status"    />
+    </resultMap>
+
+    <sql id="selectMarketHistoryVo">
+        select h.history_id, h.user_id, h.goods_id, h.view_time,
+               g.goods_title, g.images, g.price, g.goods_status
+        from market_history h
+        left join market_goods g on h.goods_id = g.goods_id
+    </sql>
+
+    <select id="selectMarketHistoryList" parameterType="MarketHistory" resultMap="MarketHistoryResult">
+        <include refid="selectMarketHistoryVo"/>
+        <where>  
+            <if test="userId != null "> and h.user_id = #{userId}</if>
+        </where>
+        order by h.view_time desc
+    </select>
+    
+    <select id="selectMarketHistoryByHistoryId" parameterType="Long" resultMap="MarketHistoryResult">
+        <include refid="selectMarketHistoryVo"/>
+        where h.history_id = #{historyId}
+    </select>
+        
+    <insert id="insertMarketHistory" parameterType="MarketHistory" useGeneratedKeys="true" keyProperty="historyId">
+        insert into market_history
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userId != null">user_id,</if>
+            <if test="goodsId != null">goods_id,</if>
+            <if test="viewTime != null">view_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="userId != null">#{userId},</if>
+            <if test="goodsId != null">#{goodsId},</if>
+            <if test="viewTime != null">#{viewTime},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMarketHistory" parameterType="MarketHistory">
+        update market_history
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="viewTime != null">view_time = #{viewTime},</if>
+        </trim>
+        where history_id = #{historyId}
+    </update>
+
+    <delete id="deleteMarketHistoryByHistoryId" parameterType="Long">
+        delete from market_history where history_id = #{historyId}
+    </delete>
+
+    <delete id="deleteMarketHistoryByHistoryIds" parameterType="String">
+        delete from market_history where history_id in 
+        <foreach item="historyId" collection="array" open="(" separator="," close=")">
+            #{historyId}
+        </foreach>
+    </delete>
+    
+    <select id="checkHistoryExists" resultType="Long">
+        select history_id from market_history where user_id = #{userId} and goods_id = #{goodsId} limit 1
+    </select>
+    
+    <update id="updateViewTime">
+        update market_history set view_time = sysdate() where history_id = #{historyId}
+    </update>
+    
+    <select id="countUserHistory" resultType="int">
+        select count(1) from market_history where user_id = #{userId}
+    </select>
+    
+    <!-- 删除除最近N条之外的记录 -->
+    <delete id="deleteOldestHistory">
+        delete from market_history 
+        where user_id = #{userId} 
+        and history_id not in (
+            select t.history_id from (
+                select history_id 
+                from market_history 
+                where user_id = #{userId} 
+                order by view_time desc 
+                limit #{limit}
+            ) t
+        )
+    </delete>
+    
+    <delete id="cleanUserHistory">
+        delete from market_history where user_id = #{userId}
+    </delete>
+</mapper>

@@ -15,10 +15,15 @@ import com.campusreuse.market.service.IMarketCommentService;
  * @date 2025-01-01
  */
 @Service
-public class MarketCommentServiceImpl implements IMarketCommentService 
-{
+public class MarketCommentServiceImpl implements IMarketCommentService {
     @Autowired
     private MarketCommentMapper marketCommentMapper;
+
+    @Autowired
+    private com.campusreuse.market.mapper.MarketGoodsMapper marketGoodsMapper;
+
+    @Autowired
+    private com.campusreuse.market.service.IMarketMessageService marketMessageService;
 
     /**
      * 查询评论
@@ -27,8 +32,7 @@ public class MarketCommentServiceImpl implements IMarketCommentService
      * @return 评论
      */
     @Override
-    public MarketComment selectMarketCommentById(Long commentId)
-    {
+    public MarketComment selectMarketCommentById(Long commentId) {
         return marketCommentMapper.selectMarketCommentById(commentId);
     }
 
@@ -39,8 +43,7 @@ public class MarketCommentServiceImpl implements IMarketCommentService
      * @return 评论
      */
     @Override
-    public List<MarketComment> selectMarketCommentList(MarketComment marketComment)
-    {
+    public List<MarketComment> selectMarketCommentList(MarketComment marketComment) {
         return marketCommentMapper.selectMarketCommentList(marketComment);
     }
 
@@ -51,17 +54,53 @@ public class MarketCommentServiceImpl implements IMarketCommentService
      * @return 结果
      */
     @Override
-    public int insertMarketComment(MarketComment marketComment)
-    {
+    public int insertMarketComment(MarketComment marketComment) {
         marketComment.setCreateTime(DateUtils.getNowDate());
         marketComment.setDelFlag("0");
         marketComment.setStatus("0");
         marketComment.setLikeCount(0);
-        if (marketComment.getParentId() == null)
-        {
+        if (marketComment.getParentId() == null) {
             marketComment.setParentId(0L);
         }
-        return marketCommentMapper.insertMarketComment(marketComment);
+        int rows = marketCommentMapper.insertMarketComment(marketComment);
+        if (rows > 0) {
+            try {
+                // 发送通知
+                Long targetUserId = null;
+                String title = "收到新的评论";
+                String content = "";
+
+                com.campusreuse.market.domain.MarketGoods goods = marketGoodsMapper
+                        .selectMarketGoodsById(marketComment.getGoodsId());
+                String goodsTitle = goods != null ? goods.getGoodsTitle() : "未知商品";
+
+                if (marketComment.getParentId() != null && marketComment.getParentId() != 0L) {
+                    // 回复评论
+                    MarketComment parentComment = marketCommentMapper
+                            .selectMarketCommentById(marketComment.getParentId());
+                    if (parentComment != null) {
+                        targetUserId = parentComment.getCreateBy() != null ? Long.valueOf(parentComment.getCreateBy())
+                                : null;
+                        title = "收到新的回复";
+                        content = "有人回复了您在商品【" + goodsTitle + "】下的评论：" + marketComment.getContent();
+                    }
+                } else {
+                    // 评论商品
+                    if (goods != null) {
+                        targetUserId = goods.getSellerId();
+                        content = "有人评论了您的商品【" + goodsTitle + "】：" + marketComment.getContent();
+                    }
+                }
+
+                if (targetUserId != null && !targetUserId.equals(marketComment.getUserId())) {
+                    marketMessageService.sendNotification(targetUserId, title, content, "3", marketComment.getGoodsId(),
+                            marketComment.getUserId());
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+        return rows;
     }
 
     /**
@@ -71,8 +110,7 @@ public class MarketCommentServiceImpl implements IMarketCommentService
      * @return 结果
      */
     @Override
-    public int updateMarketComment(MarketComment marketComment)
-    {
+    public int updateMarketComment(MarketComment marketComment) {
         marketComment.setUpdateTime(DateUtils.getNowDate());
         return marketCommentMapper.updateMarketComment(marketComment);
     }
@@ -84,8 +122,7 @@ public class MarketCommentServiceImpl implements IMarketCommentService
      * @return 结果
      */
     @Override
-    public int deleteMarketCommentByIds(Long[] commentIds)
-    {
+    public int deleteMarketCommentByIds(Long[] commentIds) {
         return marketCommentMapper.deleteMarketCommentByIds(commentIds);
     }
 
@@ -96,8 +133,7 @@ public class MarketCommentServiceImpl implements IMarketCommentService
      * @return 结果
      */
     @Override
-    public int deleteMarketCommentById(Long commentId)
-    {
+    public int deleteMarketCommentById(Long commentId) {
         return marketCommentMapper.deleteMarketCommentById(commentId);
     }
 
@@ -108,9 +144,18 @@ public class MarketCommentServiceImpl implements IMarketCommentService
      * @return 评论集合
      */
     @Override
-    public List<MarketComment> selectCommentsByGoodsId(Long goodsId)
-    {
+    public List<MarketComment> selectCommentsByGoodsId(Long goodsId) {
         return marketCommentMapper.selectCommentsByGoodsId(goodsId);
     }
-}
 
+    /**
+     * 查询求购的所有评论（树形结构）
+     * 
+     * @param demandId 求购ID
+     * @return 评论集合
+     */
+    @Override
+    public List<MarketComment> selectCommentsByDemandId(Long demandId) {
+        return marketCommentMapper.selectCommentsByDemandId(demandId);
+    }
+}

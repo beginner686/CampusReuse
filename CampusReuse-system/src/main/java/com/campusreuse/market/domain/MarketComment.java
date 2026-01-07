@@ -11,8 +11,7 @@ import com.campusreuse.common.core.domain.BaseEntity;
  * @author ruoyi
  * @date 2025-01-01
  */
-public class MarketComment extends BaseEntity
-{
+public class MarketComment extends BaseEntity {
     private static final long serialVersionUID = 1L;
 
     /** 评论ID */
@@ -21,6 +20,10 @@ public class MarketComment extends BaseEntity
     /** 商品ID */
     @Excel(name = "商品ID")
     private Long goodsId;
+
+    /** 求购ID */
+    @Excel(name = "求购ID")
+    private Long demandId;
 
     /** 用户ID */
     @Excel(name = "用户ID")
@@ -61,154 +64,137 @@ public class MarketComment extends BaseEntity
     /** 商品标题（查询字段） */
     private String goodsTitle;
 
-    public void setCommentId(Long commentId) 
-    {
+    public void setCommentId(Long commentId) {
         this.commentId = commentId;
     }
 
-    public Long getCommentId() 
-    {
+    public Long getCommentId() {
         return commentId;
     }
 
-    public void setGoodsId(Long goodsId) 
-    {
+    public void setGoodsId(Long goodsId) {
         this.goodsId = goodsId;
     }
 
-    public Long getGoodsId() 
-    {
+    public Long getGoodsId() {
         return goodsId;
     }
 
-    public void setUserId(Long userId) 
-    {
+    public void setDemandId(Long demandId) {
+        this.demandId = demandId;
+    }
+
+    public Long getDemandId() {
+        return demandId;
+    }
+
+    public void setUserId(Long userId) {
         this.userId = userId;
     }
 
-    public Long getUserId() 
-    {
+    public Long getUserId() {
         return userId;
     }
 
-    public void setParentId(Long parentId) 
-    {
+    public void setParentId(Long parentId) {
         this.parentId = parentId;
     }
 
-    public Long getParentId() 
-    {
+    public Long getParentId() {
         return parentId;
     }
 
-    public void setContent(String content) 
-    {
+    public void setContent(String content) {
         this.content = content;
     }
 
-    public String getContent() 
-    {
+    public String getContent() {
         return content;
     }
 
-    public void setRating(Integer rating) 
-    {
+    public void setRating(Integer rating) {
         this.rating = rating;
     }
 
-    public Integer getRating() 
-    {
+    public Integer getRating() {
         return rating;
     }
 
-    public void setImages(String images) 
-    {
+    public void setImages(String images) {
         this.images = images;
     }
 
-    public String getImages() 
-    {
+    public String getImages() {
         return images;
     }
 
-    public void setLikeCount(Integer likeCount) 
-    {
+    public void setLikeCount(Integer likeCount) {
         this.likeCount = likeCount;
     }
 
-    public Integer getLikeCount() 
-    {
+    public Integer getLikeCount() {
         return likeCount;
     }
 
-    public void setStatus(String status) 
-    {
+    public void setStatus(String status) {
         this.status = status;
     }
 
-    public String getStatus() 
-    {
+    public String getStatus() {
         return status;
     }
 
-    public void setDelFlag(String delFlag) 
-    {
+    public void setDelFlag(String delFlag) {
         this.delFlag = delFlag;
     }
 
-    public String getDelFlag() 
-    {
+    public String getDelFlag() {
         return delFlag;
     }
 
-    public String getUserNickName() 
-    {
+    public String getUserNickName() {
         return userNickName;
     }
 
-    public void setUserNickName(String userNickName) 
-    {
+    public void setUserNickName(String userNickName) {
         this.userNickName = userNickName;
     }
 
-    public String getUserAvatar() 
-    {
+    public String getUserAvatar() {
         return userAvatar;
     }
 
-    public void setUserAvatar(String userAvatar) 
-    {
+    public void setUserAvatar(String userAvatar) {
         this.userAvatar = userAvatar;
     }
 
-    public String getGoodsTitle() 
-    {
+    public String getGoodsTitle() {
         return goodsTitle;
     }
 
-    public void setGoodsTitle(String goodsTitle) 
-    {
+    public void setGoodsTitle(String goodsTitle) {
         this.goodsTitle = goodsTitle;
     }
 
     @Override
     public String toString() {
-        return new ToStringBuilder(this,ToStringStyle.MULTI_LINE_STYLE)
-            .append("commentId", getCommentId())
-            .append("goodsId", getGoodsId())
-            .append("userId", getUserId())
-            .append("parentId", getParentId())
-            .append("content", getContent())
-            .append("rating", getRating())
-            .append("images", getImages())
-            .append("likeCount", getLikeCount())
-            .append("status", getStatus())
-            .append("delFlag", getDelFlag())
-            .append("createBy", getCreateBy())
-            .append("createTime", getCreateTime())
-            .append("updateBy", getUpdateBy())
-            .append("updateTime", getUpdateTime())
-            .toString();
+        return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
+                .append("commentId", getCommentId())
+                .append("goodsId", getGoodsId())
+                .append("demandId", getDemandId())
+                .append("userId", getUserId())
+                .append("userId", getUserId())
+                .append("parentId", getParentId())
+                .append("content", getContent())
+                .append("rating", getRating())
+                .append("images", getImages())
+                .append("likeCount", getLikeCount())
+                .append("status", getStatus())
+                .append("delFlag", getDelFlag())
+                .append("createBy", getCreateBy())
+                .append("createTime", getCreateTime())
+                .append("updateBy", getUpdateBy())
+                .append("updateTime", getUpdateTime())
+                .toString();
     }
 }
-

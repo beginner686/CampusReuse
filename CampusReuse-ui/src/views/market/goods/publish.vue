@@ -3,7 +3,7 @@
     <el-card>
       <template #header>
         <div class="card-header">
-          <span>发布商品</span>
+          <span>{{ isEdit ? '编辑商品' : '发布商品' }}</span>
         </div>
       </template>
 
@@ -70,17 +70,21 @@
           <el-input v-model="form.contactWay" placeholder="请输入联系方式（手机号、QQ、微信等）" />
         </el-form-item>
 
-        <el-form-item label="是否新品">
-          <el-radio-group v-model="form.isNew">
-            <el-radio label="1">是</el-radio>
-            <el-radio label="0">否</el-radio>
-          </el-radio-group>
+        <el-form-item label="商品状态">
+          <el-switch
+            v-model="form.goodsStatus"
+            active-value="0"
+            inactive-value="2"
+            active-text="上架"
+            inactive-text="下架"
+          />
         </el-form-item>
 
         <el-form-item>
-          <el-button type="primary" @click="submitForm" :loading="submitting">提交发布</el-button>
-          <el-button @click="resetForm">重置</el-button>
-          <el-button @click="saveDraft" :loading="submitting">保存草稿</el-button>
+          <el-button type="primary" @click="submitForm" :loading="submitting">{{ isEdit ? '保存修改' : '提交发布' }}</el-button>
+          <el-button @click="resetForm" v-if="!isEdit">重置</el-button>
+          <el-button @click="$router.push('/user/profile?activeTab=myGoods')" v-else>返回</el-button>
+          <el-button @click="saveDraft" :loading="submitting" v-if="!isEdit">保存草稿</el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -88,17 +92,23 @@
 </template>
 
 <script setup name="GoodsPublish">
-import { addGoods, updateGoods } from "@/api/market/goods"
+import { addGoods, updateGoods, getGoods } from "@/api/market/goods"
 import { getCategoryTree } from "@/api/market/category"
 
 const { proxy } = getCurrentInstance()
 const router = useRouter()
+const route = useRoute()
 
 const submitting = ref(false)
 const categoryTree = ref([])
+const isEdit = ref(false)
+const goodsId = ref(null)
+// 图片服务器地址
+const baseUrl = import.meta.env.VITE_APP_BASE_API
 
 const data = reactive({
   form: {
+    goodsId: null,
     goodsTitle: null,
     categoryId: null,
     price: null,
@@ -107,7 +117,7 @@ const data = reactive({
     goodsDesc: null,
     location: null,
     contactWay: null,
-    isNew: '1'
+    goodsStatus: '0'
   },
   rules: {
     goodsTitle: [
@@ -134,6 +144,15 @@ const data = reactive({
 
 const { form, rules } = toRefs(data)
 
+/** 获取完整图片URL */
+function getFullImageUrl(imagePath) {
+  if (!imagePath) return ''
+  if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+    return imagePath
+  }
+  return baseUrl + imagePath
+}
+
 /** 查询分类树 */
 function getCategoryData() {
   getCategoryTree().then(response => {
@@ -141,24 +160,54 @@ function getCategoryData() {
   })
 }
 
+/** 初始化表单数据 */
+function initForm() {
+  goodsId.value = route.params.goodsId
+  if (goodsId.value) {
+    isEdit.value = true
+    getGoods(goodsId.value).then(response => {
+      const goods = response.data
+      form.value = {
+        ...goods,
+        // 如果是编辑模式，确保goodsStatus有值，默认为'0'
+        goodsStatus: goods.goodsStatus || '0'
+      }
+    })
+  }
+}
+
 /** 提交表单 */
 function submitForm() {
   proxy.$refs["goodsFormRef"].validate(valid => {
     if (valid) {
       submitting.value = true
-      // 处理图片（如果是数组，转换为逗号分隔的字符串）
+      // ImageUpload组件v-model绑定的值通常是逗号分隔的字符串或数组
+      // 假设ImageUpload处理好了路径问题（即value是相对路径或完整路径）
+      // 如果ImageUpload组件内部处理了baseUrl的移除，那么这里直接提交即可
+      // 如果form.images是数组，转换为字符串
       const submitData = {
         ...form.value,
         images: Array.isArray(form.value.images) ? form.value.images.join(',') : form.value.images
       }
       
-      addGoods(submitData).then(() => {
-        proxy.$modal.msgSuccess("商品发布成功，等待审核")
-        submitting.value = false
-        router.push('/market/goods/list')
-      }).catch(() => {
-        submitting.value = false
-      })
+      if (isEdit.value) {
+        updateGoods(submitData).then(() => {
+          proxy.$modal.msgSuccess("修改成功")
+          submitting.value = false
+          router.push('/user/profile?activeTab=myGoods')
+        }).catch(() => {
+          submitting.value = false
+        })
+      } else {
+        addGoods(submitData).then(() => {
+          // 发布成功后跳转回我的商品列表
+          proxy.$modal.msgSuccess("发布成功，等待审核")
+          submitting.value = false
+          router.push('/user/profile?activeTab=myGoods')
+        }).catch(() => {
+          submitting.value = false
+        })
+      }
     }
   })
 }
@@ -167,6 +216,7 @@ function submitForm() {
 function resetForm() {
   proxy.resetForm("goodsFormRef")
   form.value = {
+    goodsId: null,
     goodsTitle: null,
     categoryId: null,
     price: null,
@@ -175,7 +225,7 @@ function resetForm() {
     goodsDesc: null,
     location: null,
     contactWay: null,
-    isNew: '1'
+    goodsStatus: '0'
   }
 }
 
@@ -186,6 +236,7 @@ function saveDraft() {
 
 onMounted(() => {
   getCategoryData()
+  initForm()
 })
 </script>
 

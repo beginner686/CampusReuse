@@ -112,7 +112,7 @@
 
     <!-- 添加或修改商品对话框 -->
     <el-dialog :title="title" v-model="open" width="800px" append-to-body>
-      <el-form ref="goodsRef" :model="form" :rules="rules" label-width="100px">
+      <el-form ref="goodsRef" :model="form" :rules="rules" label-width="100px" :disabled="isView">
         <el-form-item label="商品标题" prop="goodsTitle">
           <el-input v-model="form.goodsTitle" placeholder="请输入商品标题" maxlength="100" />
         </el-form-item>
@@ -157,23 +157,23 @@
         </el-form-item>
         <el-form-item label="商品状态" prop="goodsStatus">
           <el-radio-group v-model="form.goodsStatus">
-            <el-radio label="0">在售</el-radio>
-            <el-radio label="1">已售</el-radio>
-            <el-radio label="2">下架</el-radio>
+            <el-radio value="0">在售</el-radio>
+            <el-radio value="1">已售</el-radio>
+            <el-radio value="2">下架</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="审核状态" prop="auditStatus">
           <el-radio-group v-model="form.auditStatus">
-            <el-radio label="0">待审核</el-radio>
-            <el-radio label="1">已通过</el-radio>
-            <el-radio label="2">已拒绝</el-radio>
+            <el-radio value="0">待审核</el-radio>
+            <el-radio value="1">已通过</el-radio>
+            <el-radio value="2">已拒绝</el-radio>
           </el-radio-group>
         </el-form-item>
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
+          <el-button type="primary" @click="submitForm" v-if="!isView">确 定</el-button>
+          <el-button @click="cancel">关 闭</el-button>
         </div>
       </template>
     </el-dialog>
@@ -183,8 +183,8 @@
       <el-form ref="auditRef" :model="auditForm" :rules="auditRules" label-width="80px">
         <el-form-item label="审核状态" prop="auditStatus">
           <el-radio-group v-model="auditForm.auditStatus">
-            <el-radio label="1">通过</el-radio>
-            <el-radio label="2">拒绝</el-radio>
+            <el-radio value="1">通过</el-radio>
+            <el-radio value="2">拒绝</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="审核备注" prop="auditRemark">
@@ -218,6 +218,7 @@ const single = ref(true)
 const multiple = ref(true)
 const total = ref(0)
 const title = ref("")
+const isView = ref(false)
 
 const data = reactive({
   form: {},
@@ -285,6 +286,7 @@ function handleSelectionChange(selection) {
 /** 新增按钮操作 */
 function handleAdd() {
   reset()
+  isView.value = false
   getCategoryTree().then(response => {
     categoryTree.value = response.data
   })
@@ -295,6 +297,7 @@ function handleAdd() {
 /** 修改按钮操作 */
 function handleUpdate(row) {
   reset()
+  isView.value = false
   getCategoryTree().then(response => {
     categoryTree.value = response.data
   })
@@ -359,9 +362,19 @@ function reset() {
 
 /** 查看详情 */
 function handleView(row) {
+  reset()
+  isView.value = true
+  getCategoryTree().then(response => {
+    categoryTree.value = response.data
+  })
   const goodsId = row.goodsId
   getGoods(goodsId).then(response => {
-    proxy.$modal.msgSuccess("商品ID: " + response.data.goodsId)
+    form.value = response.data
+    if (form.value.images && typeof form.value.images === 'string') {
+      form.value.images = form.value.images.split(',')
+    }
+    open.value = true
+    title.value = "商品详情"
   })
 }
 

@@ -1,10 +1,18 @@
 <template>
-  <div class="app-container">
+  <div class="goods-mall-container">
+    <!-- 顶部横幅 -->
+    <div class="mall-banner">
+      <div class="banner-content">
+        <h1>校园闲置物品交易平台</h1>
+        <p>发现好物，低价入手，让闲置流动起来</p>
+      </div>
+    </div>
+
     <!-- 搜索区域 -->
     <el-card class="search-card" shadow="never">
       <el-form :model="queryParams" :inline="true">
         <el-form-item label="商品标题">
-          <el-input v-model="queryParams.goodsTitle" placeholder="请输入商品标题" clearable style="width: 200px" />
+          <el-input v-model="queryParams.goodsTitle" placeholder="搜索商品" clearable style="width: 200px" @keyup.enter="handleQuery" />
         </el-form-item>
         <el-form-item label="分类">
           <el-select v-model="queryParams.categoryId" placeholder="选择分类" clearable style="width: 150px">
@@ -12,9 +20,9 @@
           </el-select>
         </el-form-item>
         <el-form-item label="价格区间">
-          <el-input v-model="queryParams.params.beginPrice" placeholder="最低价" style="width: 100px" />
+          <el-input v-model="queryParams.minPrice" placeholder="最低价" style="width: 100px" />
           <span style="margin: 0 10px">-</span>
-          <el-input v-model="queryParams.params.endPrice" placeholder="最高价" style="width: 100px" />
+          <el-input v-model="queryParams.maxPrice" placeholder="最高价" style="width: 100px" />
         </el-form-item>
         <el-form-item>
           <el-button type="primary" icon="Search" @click="handleQuery">搜索</el-button>
@@ -23,8 +31,22 @@
       </el-form>
     </el-card>
 
+    <!-- 排序栏 -->
+    <div class="sort-bar">
+      <span class="sort-label">排序：</span>
+      <el-radio-group v-model="sortType" @change="handleSort">
+        <el-radio-button value="default">默认</el-radio-button>
+        <el-radio-button value="price_asc">价格↑</el-radio-button>
+        <el-radio-button value="price_desc">价格↓</el-radio-button>
+        <el-radio-button value="time">最新</el-radio-button>
+        <el-radio-button value="hot">热度</el-radio-button>
+      </el-radio-group>
+      <span class="goods-count">共 {{ total }} 件商品</span>
+      <el-button type="primary" icon="Plus" class="publish-btn" @click="handlePublish">发布商品</el-button>
+    </div>
+
     <!-- 商品列表 -->
-    <el-row :gutter="20" style="margin-top: 20px">
+    <el-row :gutter="20" v-loading="loading">
       <el-col :span="6" v-for="item in goodsList" :key="item.goodsId" style="margin-bottom: 20px">
         <el-card shadow="hover" class="goods-card" @click="handleView(item.goodsId)">
           <div class="goods-image">
@@ -33,49 +55,147 @@
               :src="getFirstImage(item.images)"
               fit="cover"
               style="width: 100%; height: 200px"
-              :preview-src-list="getImageList(item.images)"
             />
             <div v-else class="no-image">暂无图片</div>
+            <div class="goods-tag" v-if="isNew(item.createTime)">
+              <el-tag type="danger" size="small">新品</el-tag>
+            </div>
           </div>
           <div class="goods-info">
             <div class="goods-title">{{ item.goodsTitle }}</div>
-            <div class="goods-price">¥{{ item.price }}</div>
-            <div class="goods-meta">
-              <span><i class="el-icon-view"></i> {{ item.viewCount || 0 }}</span>
-              <span><i class="el-icon-star-on"></i> {{ item.favoriteCount || 0 }}</span>
+            <div class="goods-category">
+              <el-tag size="small" type="info">{{ item.categoryName || '未分类' }}</el-tag>
             </div>
-            <div class="goods-status">
-              <el-tag v-if="item.goodsStatus === '0'" type="success" size="small">在售</el-tag>
-              <el-tag v-else-if="item.goodsStatus === '1'" type="info" size="small">已售</el-tag>
-              <el-tag v-else type="danger" size="small">下架</el-tag>
+            <div class="goods-bottom">
+              <div class="goods-price">¥{{ item.price }}</div>
+              <div class="goods-meta">
+                <span><el-icon><View /></el-icon> {{ item.viewCount || 0 }}</span>
+                <span><el-icon><StarFilled /></el-icon> {{ item.favoriteCount || 0 }}</span>
+              </div>
+            </div>
+            <div class="goods-footer">
+              <span class="goods-time">{{ formatTime(item.createTime) }}</span>
+              <span class="goods-seller">{{ item.sellerNickName || '匿名' }}</span>
             </div>
           </div>
         </el-card>
       </el-col>
     </el-row>
 
+    <!-- 空状态 -->
+    <el-empty v-if="!loading && goodsList.length === 0" description="暂无商品，快去发布吧~">
+      <el-button type="primary" @click="handlePublish">发布商品</el-button>
+    </el-empty>
+
     <!-- 分页 -->
-    <pagination
-      v-show="total > 0"
-      :total="total"
-      v-model:page="queryParams.pageNum"
-      v-model:limit="queryParams.pageSize"
-      @pagination="getList"
-    />
+    <div class="pagination-container">
+      <pagination
+        v-show="total > 0"
+        :total="total"
+        v-model:page="queryParams.pageNum"
+        v-model:limit="queryParams.pageSize"
+        @pagination="getList"
+      />
+    </div>
+
+    <!-- 发布商品弹窗 -->
+    <el-dialog v-model="publishOpen" title="发布商品" width="600px" append-to-body :close-on-click-modal="false">
+      <el-form ref="publishFormRef" :model="publishForm" :rules="publishRules" label-width="100px">
+        <el-form-item label="商品名称" prop="goodsTitle">
+          <el-input v-model="publishForm.goodsTitle" placeholder="请输入商品名称" maxlength="50" show-word-limit />
+        </el-form-item>
+        <el-form-item label="商品分类" prop="categoryId">
+          <el-tree-select
+            v-model="publishForm.categoryId"
+            :data="categoryTree"
+            :props="{ value: 'categoryId', label: 'categoryName', children: 'children' }"
+            placeholder="请选择分类"
+            check-strictly
+            style="width: 100%"
+          />
+        </el-form-item>
+        <el-form-item label="商品价格" prop="price">
+          <el-input-number
+            v-model="publishForm.price"
+            :min="0"
+            :precision="2"
+            :step="1"
+            placeholder="请输入价格"
+            style="width: 200px"
+          />
+          <span style="margin-left: 10px; color: #909399">元</span>
+        </el-form-item>
+        <el-form-item label="商品图片" prop="images">
+          <image-upload v-model="publishForm.images" :limit="5" />
+          <div class="upload-tip">最多上传5张图片，建议尺寸800x800</div>
+        </el-form-item>
+        <el-form-item label="商品描述" prop="goodsDesc">
+          <el-input
+            v-model="publishForm.goodsDesc"
+            type="textarea"
+            :rows="4"
+            placeholder="请描述商品的品牌、规格、新旧程度等信息"
+            maxlength="500"
+            show-word-limit
+          />
+        </el-form-item>
+        <el-form-item label="交易地点">
+          <el-input v-model="publishForm.location" placeholder="请输入您方便的交易地点，如：学校东门" />
+        </el-form-item>
+        <el-form-item label="联系方式">
+          <el-input v-model="publishForm.contactWay" placeholder="请输入您的联系方式，如：微信号、手机号" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="cancelPublish">取 消</el-button>
+          <el-button type="primary" :loading="submitLoading" @click="submitPublish">发 布</el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
-<script setup name="GoodsList">
-import { listGoods, getGoods } from "@/api/market/goods"
+<script setup name="GoodsMall">
+import { listMallGoods, addGoods } from "@/api/market/goods"
 import { getCategoryTree } from "@/api/market/category"
+import { View, StarFilled } from '@element-plus/icons-vue'
 
 const { proxy } = getCurrentInstance()
 const router = useRouter()
 
 const goodsList = ref([])
 const categoryList = ref([])
+const categoryTree = ref([])
 const loading = ref(true)
 const total = ref(0)
+const sortType = ref('default')
+
+// 发布商品相关
+const publishOpen = ref(false)
+const submitLoading = ref(false)
+const publishFormRef = ref(null)
+const publishForm = ref({
+  goodsTitle: '',
+  categoryId: null,
+  price: null,
+  images: [],
+  goodsDesc: '',
+  location: '',
+  contactWay: ''
+})
+const publishRules = {
+  goodsTitle: [
+    { required: true, message: '请输入商品名称', trigger: 'blur' },
+    { min: 2, max: 50, message: '商品名称长度2-50个字符', trigger: 'blur' }
+  ],
+  categoryId: [
+    { required: true, message: '请选择商品分类', trigger: 'change' }
+  ],
+  price: [
+    { required: true, message: '请输入商品价格', trigger: 'blur' }
+  ]
+}
 
 const data = reactive({
   queryParams: {
@@ -83,12 +203,10 @@ const data = reactive({
     pageSize: 12,
     goodsTitle: null,
     categoryId: null,
-    goodsStatus: '0', // 只显示在售商品
-    auditStatus: '1', // 只显示已审核通过的商品
-    params: {
-      beginPrice: null,
-      endPrice: null
-    }
+    minPrice: null,
+    maxPrice: null,
+    orderByColumn: null,
+    isAsc: null
   }
 })
 
@@ -97,7 +215,7 @@ const { queryParams } = toRefs(data)
 /** 查询商品列表 */
 function getList() {
   loading.value = true
-  listGoods(queryParams.value).then(response => {
+  listMallGoods(queryParams.value).then(response => {
     goodsList.value = response.rows
     total.value = response.total
     loading.value = false
@@ -121,27 +239,135 @@ function handleQuery() {
 function resetQuery() {
   queryParams.value.goodsTitle = null
   queryParams.value.categoryId = null
-  queryParams.value.params.beginPrice = null
-  queryParams.value.params.endPrice = null
+  queryParams.value.minPrice = null
+  queryParams.value.maxPrice = null
+  sortType.value = 'default'
+  queryParams.value.orderByColumn = null
+  queryParams.value.isAsc = null
+  handleQuery()
+}
+
+/** 排序处理 */
+function handleSort() {
+  switch (sortType.value) {
+    case 'price_asc':
+      queryParams.value.orderByColumn = 'price'
+      queryParams.value.isAsc = 'asc'
+      break
+    case 'price_desc':
+      queryParams.value.orderByColumn = 'price'
+      queryParams.value.isAsc = 'desc'
+      break
+    case 'time':
+      queryParams.value.orderByColumn = 'create_time'
+      queryParams.value.isAsc = 'desc'
+      break
+    case 'hot':
+      queryParams.value.orderByColumn = 'view_count'
+      queryParams.value.isAsc = 'desc'
+      break
+    default:
+      queryParams.value.orderByColumn = null
+      queryParams.value.isAsc = null
+  }
   handleQuery()
 }
 
 /** 查看商品详情 */
 function handleView(goodsId) {
-  router.push('/market/goods/detail/' + goodsId)
+  router.push('/mall/detail/' + goodsId)
 }
+
+// 图片服务器地址
+const baseUrl = import.meta.env.VITE_APP_BASE_API
 
 /** 获取第一张图片 */
 function getFirstImage(images) {
   if (!images) return ''
   const imageList = images.split(',')
-  return imageList[0]
+  const firstImage = imageList[0]
+  // 如果已经是完整URL则直接返回，否则拼接baseUrl
+  if (firstImage.startsWith('http://') || firstImage.startsWith('https://')) {
+    return firstImage
+  }
+  return baseUrl + firstImage
 }
 
-/** 获取图片列表 */
-function getImageList(images) {
-  if (!images) return []
-  return images.split(',')
+/** 判断是否为新品（7天内） */
+function isNew(createTime) {
+  if (!createTime) return false
+  const now = new Date()
+  const create = new Date(createTime)
+  const diff = now.getTime() - create.getTime()
+  return diff < 7 * 24 * 60 * 60 * 1000
+}
+
+/** 格式化发布时间 */
+function formatTime(time) {
+  if (!time) return ''
+  const date = new Date(time)
+  const now = new Date()
+  const diff = now.getTime() - date.getTime()
+  const days = Math.floor(diff / (24 * 60 * 60 * 1000))
+  if (days === 0) return '今天'
+  if (days === 1) return '昨天'
+  if (days < 7) return days + '天前'
+  if (days < 30) return Math.floor(days / 7) + '周前'
+  return (date.getMonth() + 1) + '月' + date.getDate() + '日'
+}
+
+/** 打开发布商品弹窗 */
+function handlePublish() {
+  resetPublishForm()
+  // 获取分类树数据
+  getCategoryTree().then(response => {
+    categoryTree.value = response.data
+  })
+  publishOpen.value = true
+}
+
+/** 重置发布表单 */
+function resetPublishForm() {
+  publishForm.value = {
+    goodsTitle: '',
+    categoryId: null,
+    price: null,
+    images: [],
+    goodsDesc: '',
+    location: '',
+    contactWay: ''
+  }
+  if (publishFormRef.value) {
+    publishFormRef.value.resetFields()
+  }
+}
+
+/** 取消发布 */
+function cancelPublish() {
+  publishOpen.value = false
+  resetPublishForm()
+}
+
+/** 提交发布商品 */
+function submitPublish() {
+  publishFormRef.value.validate(valid => {
+    if (valid) {
+      submitLoading.value = true
+      // 处理图片数据
+      const formData = { ...publishForm.value }
+      if (Array.isArray(formData.images)) {
+        formData.images = formData.images.join(',')
+      }
+      addGoods(formData).then(() => {
+        proxy.$modal.msgSuccess('发布成功！商品将在审核通过后展示')
+        publishOpen.value = false
+        resetPublishForm()
+        getList() // 刷新列表
+      }).finally(() => {
+        submitLoading.value = false
+      })
+    }
+  })
 }
 
 onMounted(() => {
@@ -151,26 +377,89 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
+.goods-mall-container {
+  padding: 20px;
+  background: #f5f7fa;
+  min-height: 100vh;
+}
+
+.mall-banner {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border-radius: 12px;
+  padding: 40px;
+  margin-bottom: 20px;
+  color: #fff;
+  text-align: center;
+
+  .banner-content {
+    h1 {
+      font-size: 32px;
+      margin-bottom: 10px;
+      font-weight: bold;
+    }
+    p {
+      font-size: 16px;
+      opacity: 0.9;
+    }
+  }
+}
+
 .search-card {
   margin-bottom: 20px;
+  border-radius: 8px;
+}
+
+.sort-bar {
+  display: flex;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 15px 20px;
+  background: #fff;
+  border-radius: 8px;
+
+  .sort-label {
+    margin-right: 15px;
+    color: #606266;
+  }
+
+  .goods-count {
+    margin-left: auto;
+    color: #909399;
+    font-size: 14px;
+  }
+
+  .publish-btn {
+    margin-left: 20px;
+  }
+}
+
+.upload-tip {
+  font-size: 12px;
+  color: #909399;
+  margin-top: 5px;
 }
 
 .goods-card {
   cursor: pointer;
   transition: all 0.3s;
+  border-radius: 12px;
+  overflow: hidden;
 
   &:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    transform: translateY(-8px);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+  }
+
+  :deep(.el-card__body) {
+    padding: 0;
   }
 }
 
 .goods-image {
+  position: relative;
   width: 100%;
   height: 200px;
   overflow: hidden;
-  border-radius: 4px;
-  margin-bottom: 10px;
 
   .no-image {
     width: 100%;
@@ -181,43 +470,79 @@ onMounted(() => {
     background-color: #f5f5f5;
     color: #999;
   }
+
+  .goods-tag {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+  }
 }
 
 .goods-info {
+  padding: 15px;
+
   .goods-title {
     font-size: 16px;
-    font-weight: bold;
-    margin-bottom: 10px;
+    font-weight: 600;
+    margin-bottom: 8px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    color: #303133;
+  }
+
+  .goods-category {
+    margin-bottom: 10px;
+  }
+
+  .goods-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
   }
 
   .goods-price {
-    font-size: 20px;
+    font-size: 22px;
     color: #f56c6c;
     font-weight: bold;
-    margin-bottom: 10px;
   }
 
   .goods-meta {
     display: flex;
-    justify-content: space-between;
-    color: #999;
+    gap: 12px;
+    color: #909399;
     font-size: 12px;
-    margin-bottom: 10px;
 
     span {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 4px;
     }
   }
 
-  .goods-status {
-    text-align: right;
+  .goods-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: #909399;
+    padding-top: 10px;
+    border-top: 1px solid #eee;
+
+    .goods-time {
+      color: #c0c4cc;
+    }
+
+    .goods-seller {
+      color: #606266;
+    }
   }
 }
+
+.pagination-container {
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
 </style>
-
-

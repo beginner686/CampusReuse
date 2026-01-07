@@ -162,5 +162,75 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <update id="updateGoodsStatus">
         update market_goods set goods_status = #{goodsStatus} where goods_id = #{goodsId}
     </update>
+
+    <!-- 商品大厅VO映射 -->
+    <resultMap type="com.campusreuse.market.domain.vo.GoodsMallVO" id="GoodsMallVOResult">
+        <result property="goodsId"        column="goods_id"        />
+        <result property="goodsTitle"     column="goods_title"     />
+        <result property="goodsDesc"      column="goods_desc"      />
+        <result property="categoryId"     column="category_id"     />
+        <result property="categoryName"   column="category_name"   />
+        <result property="price"          column="price"           />
+        <result property="originalPrice"  column="original_price"  />
+        <result property="images"         column="images"          />
+        <result property="sellerNickName" column="seller_nick_name"/>
+        <result property="viewCount"      column="view_count"      />
+        <result property="favoriteCount"  column="favorite_count"  />
+        <result property="contactWay"     column="contact_way"     />
+        <result property="location"       column="location"        />
+        <result property="createTime"     column="create_time"     />
+    </resultMap>
+
+    <!-- 商品大厅列表查询（仅已上架已审核的商品） -->
+    <select id="selectGoodsMallList" parameterType="com.campusreuse.market.domain.dto.GoodsMallQuery" resultMap="GoodsMallVOResult">
+        select g.goods_id, g.goods_title, g.goods_desc, g.category_id, g.price, g.original_price, 
+               g.images, g.view_count, g.favorite_count, g.contact_way, g.location, g.create_time,
+               u.nick_name as seller_nick_name,
+               c.category_name
+        from market_goods g
+        left join sys_user u on g.seller_id = u.user_id
+        left join market_category c on g.category_id = c.category_id
+        where g.del_flag = '0' and g.goods_status = '0' and g.audit_status = '1'
+        <if test="goodsTitle != null and goodsTitle != ''">
+            and g.goods_title like concat('%', #{goodsTitle}, '%')
+        </if>
+        <if test="categoryId != null">
+            and g.category_id = #{categoryId}
+        </if>
+        <if test="minPrice != null">
+            and g.price &gt;= #{minPrice}
+        </if>
+        <if test="maxPrice != null">
+            and g.price &lt;= #{maxPrice}
+        </if>
+        <choose>
+            <when test="orderByColumn != null and orderByColumn != ''">
+                <if test="orderByColumn == 'price'">
+                    order by g.price <if test="isAsc == 'asc'">asc</if><if test="isAsc == 'desc'">desc</if>
+                </if>
+                <if test="orderByColumn == 'create_time'">
+                    order by g.create_time desc
+                </if>
+                <if test="orderByColumn == 'view_count'">
+                    order by g.view_count desc
+                </if>
+            </when>
+            <otherwise>
+                order by g.create_time desc
+            </otherwise>
+        </choose>
+    </select>
+
+    <!-- 商品大厅详情查询（仅已上架已审核的商品） -->
+    <select id="selectGoodsMallById" parameterType="Long" resultMap="GoodsMallVOResult">
+        select g.goods_id, g.goods_title, g.goods_desc, g.category_id, g.price, g.original_price, 
+               g.images, g.view_count, g.favorite_count, g.contact_way, g.location, g.create_time,
+               u.nick_name as seller_nick_name,
+               c.category_name
+        from market_goods g
+        left join sys_user u on g.seller_id = u.user_id
+        left join market_category c on g.category_id = c.category_id
+        where g.goods_id = #{goodsId} and g.del_flag = '0' and g.goods_status = '0' and g.audit_status = '1'
+    </select>
 </mapper>
 

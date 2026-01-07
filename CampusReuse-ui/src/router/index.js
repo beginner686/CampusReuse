@@ -83,6 +83,54 @@ export const constantRoutes = [
         meta: { title: '个人中心', icon: 'user' }
       }
     ]
+  },
+  // 商品大厅（面向学生用户的前台功能）
+  {
+    path: '/mall',
+    component: Layout,
+    redirect: '/mall/list',
+    meta: { title: '商品大厅', icon: 'shopping' },
+    children: [
+      {
+        path: 'list',
+        component: () => import('@/views/market/goods/list'),
+        name: 'GoodsMall',
+        meta: { title: '商品浏览', icon: 'list' }
+      },
+      {
+        path: 'detail/:goodsId(\\d+)',
+        component: () => import('@/views/market/goods/detail'),
+        name: 'GoodsDetail',
+        hidden: true,
+        meta: { title: '商品详情', activeMenu: '/mall/list' }
+      }
+    ]
+  },
+  // 个人中心-商品管理路由
+  {
+    path: '/member/goods',
+    component: Layout,
+    hidden: true,
+    children: [
+      {
+        path: 'add',
+        component: () => import('@/views/market/goods/publish'),
+        name: 'GoodsPublish',
+        meta: { title: '发布商品', activeMenu: '/user/profile' }
+      },
+      {
+        path: 'edit/:goodsId(\\d+)',
+        component: () => import('@/views/market/goods/publish'),
+        name: 'GoodsEdit',
+        meta: { title: '编辑商品', activeMenu: '/user/profile' }
+      },
+      {
+        path: 'detail/:goodsId(\\d+)',
+        component: () => import('@/views/market/goods/detail'),
+        name: 'MyGoodsDetail',
+        meta: { title: '商品详情', activeMenu: '/user/profile' }
+      }
+    ]
   }
 ]
 
