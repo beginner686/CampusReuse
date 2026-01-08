@@ -31,11 +31,9 @@
           <span v-else style="color: #909399">已读</span>
         </template>
       </el-table-column>
-      <el-table-column label="类型" align="center" width="100">
+  <el-table-column label="类型" align="center" width="100">
         <template #default="scope">
-          <el-tag v-if="scope.row.messageType === '1'">系统通知</el-tag>
-          <el-tag v-else-if="scope.row.messageType === '2'" type="success">订单通知</el-tag>
-          <el-tag v-else-if="scope.row.messageType === '3'" type="warning">评论通知</el-tag>
+          <dict-tag :options="message" :value="scope.row.messageType" />
         </template>
       </el-table-column>
       <el-table-column label="标题" prop="title" min-width="150" show-overflow-tooltip>
@@ -76,6 +74,7 @@ import { listMessage, readMessage, delMessage } from "@/api/market/message"
 
 const { proxy } = getCurrentInstance()
 const router = useRouter()
+const { message } = proxy.useDict("message")
 
 const loading = ref(true)
 const messageList = ref([])
@@ -110,24 +109,55 @@ function handleView(row) {
   if (row.isRead === '0') {
     readMessage(row.messageId).then(() => {
       row.isRead = '1'
-      // 触发全局未读数更新（需结合全局状态，这里暂时略过）
+      // 触发全局未读数更新
+      window.dispatchEvent(new CustomEvent('unread-update'))
     })
   }
 
-  // 根据类型跳转
-  if (row.messageType === '2' && row.targetId) {
-    // 订单详情，假设路由是 /market/order/detail/:orderId
-    // 实际上订单详情页面可能还未开发完善，这里先保留逻辑
-    // router.push('/market/order/detail/' + row.targetId)
-    proxy.$modal.msgSuccess("跳转到订单详情: " + row.targetId)
-  } else if (row.messageType === '3' && row.targetId) {
-    // 商品详情与评论，带上 anchor 参数方便定位
-    router.push({
-      path: '/mall/detail/' + row.targetId,
-      query: { action: 'comment' }
-    })
+  // 根据类型跳转 (0=商品消息, 1=求购消息, 2=公告消息)
+  // 兼容旧数据: 3=商品评论, 4=求购评论, 2=旧订单
+  const type = row.messageType;
+  
+  if (type === '0') {
+      // 商品消息，可能是订单或评论
+      if (row.title.includes('订单') || row.content.includes('订单')) {
+          proxy.$modal.msgSuccess("跳转到订单详情: " + row.targetId)
+      } else {
+          router.push({
+            path: '/mall/detail/' + row.targetId,
+            query: { action: 'comment' }
+          })
+      }
+  } else if (type === '1') {
+      // 求购消息
+      router.push({
+        path: '/market/demand',
+        query: { highlightId: row.targetId }
+      })
+  } else if (type === '2') {
+     // 公告消息 (及旧订单数据，如果旧订单是2，会在这里弹窗显示)
+     // 为兼容旧订单，尝试判断是否有targetId且标题含订单
+     if (row.targetId && (row.title.includes('订单') || row.content.includes('订单'))) {
+          proxy.$modal.msgSuccess("跳转到订单详情: " + row.targetId)
+     } else {
+          proxy.$alert(row.content, row.title, {
+            confirmButtonText: '确定'
+          })
+     }
+  } else if (type === '3') {
+     // 旧商品评论
+      router.push({
+        path: '/mall/detail/' + row.targetId,
+        query: { action: 'comment' }
+      })
+  } else if (type === '4') {
+     // 旧求购评论
+      router.push({
+        path: '/market/demand',
+        query: { highlightId: row.targetId }
+      })
   } else {
-    // 系统通知，仅弹窗显示
+    // 其他系统通知
     proxy.$alert(row.content, row.title, {
       confirmButtonText: '确定'
     })
@@ -140,6 +170,7 @@ function handleRead() {
   readMessage(messageIds).then(() => {
     getList()
     proxy.$modal.msgSuccess("标记成功")
+    window.dispatchEvent(new CustomEvent('unread-update'))
   })
 }
 
@@ -151,6 +182,7 @@ function handleDelete(row) {
   }).then(() => {
     getList()
     proxy.$modal.msgSuccess("删除成功")
+    window.dispatchEvent(new CustomEvent('unread-update'))
   }).catch(() => {})
 }
 

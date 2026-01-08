@@ -25,6 +25,9 @@ public class MarketCommentServiceImpl implements IMarketCommentService {
     @Autowired
     private com.campusreuse.market.service.IMarketMessageService marketMessageService;
 
+    @Autowired
+    private com.campusreuse.market.mapper.MarketDemandMapper marketDemandMapper;
+
     /**
      * 查询评论
      * 
@@ -62,6 +65,10 @@ public class MarketCommentServiceImpl implements IMarketCommentService {
         if (marketComment.getParentId() == null) {
             marketComment.setParentId(0L);
         }
+        // 如果是求购评论，goodsId可能为空，设置为0
+        if (marketComment.getGoodsId() == null) {
+            marketComment.setGoodsId(0L);
+        }
         int rows = marketCommentMapper.insertMarketComment(marketComment);
         if (rows > 0) {
             try {
@@ -69,31 +76,50 @@ public class MarketCommentServiceImpl implements IMarketCommentService {
                 Long targetUserId = null;
                 String title = "收到新的评论";
                 String content = "";
+                Long targetId = 0L;
+                String targetTitle = "";
 
-                com.campusreuse.market.domain.MarketGoods goods = marketGoodsMapper
-                        .selectMarketGoodsById(marketComment.getGoodsId());
-                String goodsTitle = goods != null ? goods.getGoodsTitle() : "未知商品";
+                if (marketComment.getGoodsId() != null && marketComment.getGoodsId() != 0L) {
+                    targetId = marketComment.getGoodsId();
+                    com.campusreuse.market.domain.MarketGoods goods = marketGoodsMapper
+                            .selectMarketGoodsById(targetId);
+                    if (goods != null) {
+                        targetTitle = goods.getGoodsTitle();
+                        if (marketComment.getParentId() == null || marketComment.getParentId() == 0L) {
+                            targetUserId = goods.getSellerId();
+                            content = "有人评论了您的商品【" + targetTitle + "】：" + marketComment.getContent();
+                        }
+                    }
+                } else if (marketComment.getDemandId() != null && marketComment.getDemandId() != 0L) {
+                    targetId = marketComment.getDemandId();
+                    com.campusreuse.market.domain.MarketDemand demand = marketDemandMapper
+                            .selectMarketDemandById(targetId);
+                    if (demand != null) {
+                        targetTitle = demand.getTitle();
+                        if (marketComment.getParentId() == null || marketComment.getParentId() == 0L) {
+                            targetUserId = demand.getUserId();
+                            content = "有人评论了您的求购【" + targetTitle + "】：" + marketComment.getContent();
+                        }
+                    }
+                }
 
                 if (marketComment.getParentId() != null && marketComment.getParentId() != 0L) {
                     // 回复评论
                     MarketComment parentComment = marketCommentMapper
                             .selectMarketCommentById(marketComment.getParentId());
                     if (parentComment != null) {
-                        targetUserId = parentComment.getCreateBy() != null ? Long.valueOf(parentComment.getCreateBy())
-                                : null;
+                        targetUserId = parentComment.getUserId();
                         title = "收到新的回复";
-                        content = "有人回复了您在商品【" + goodsTitle + "】下的评论：" + marketComment.getContent();
-                    }
-                } else {
-                    // 评论商品
-                    if (goods != null) {
-                        targetUserId = goods.getSellerId();
-                        content = "有人评论了您的商品【" + goodsTitle + "】：" + marketComment.getContent();
+                        content = "有人在【" + targetTitle + "】下回复了您：" + marketComment.getContent();
                     }
                 }
 
                 if (targetUserId != null && !targetUserId.equals(marketComment.getUserId())) {
-                    marketMessageService.sendNotification(targetUserId, title, content, "3", marketComment.getGoodsId(),
+                    String msgType = "0";
+                    if (marketComment.getDemandId() != null && marketComment.getDemandId() != 0L) {
+                        msgType = "1";
+                    }
+                    marketMessageService.sendNotification(targetUserId, title, content, msgType, targetId,
                             marketComment.getUserId());
                 }
             } catch (Exception e) {

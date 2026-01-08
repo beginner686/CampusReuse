@@ -141,7 +141,7 @@ public class MarketOrderServiceImpl implements IMarketOrderService {
         int rows = marketOrderMapper.insertMarketOrder(marketOrder);
         if (rows > 0 && goods != null) {
             marketMessageService.sendNotification(goods.getSellerId(), "新订单通知",
-                    "您的商品【" + goods.getGoodsTitle() + "】有了新的订单，请及时处理。", "2", rows > 0 ? marketOrder.getOrderId() : null,
+                    "您的商品【" + goods.getGoodsTitle() + "】有了新的订单，请及时处理。", "0", rows > 0 ? marketOrder.getOrderId() : null,
                     marketOrder.getBuyerId());
         }
         return rows;
@@ -176,7 +176,7 @@ public class MarketOrderServiceImpl implements IMarketOrderService {
         int rows = marketOrderMapper.updateMarketOrder(updateOrder);
         if (rows > 0) {
             marketMessageService.sendNotification(order.getSellerId(), "订单已支付",
-                    "订单【" + order.getOrderNo() + "】买家已付款，请尽快发货。", "2", orderId, order.getBuyerId());
+                    "订单【" + order.getOrderNo() + "】买家已付款，请尽快发货。", "0", orderId, order.getBuyerId());
         }
         return rows;
     }
@@ -224,7 +224,7 @@ public class MarketOrderServiceImpl implements IMarketOrderService {
             MarketOrder order = marketOrderMapper.selectMarketOrderById(orderId);
             if (order != null) {
                 marketMessageService.sendNotification(order.getBuyerId(), "订单已发货",
-                        "您的订单【" + order.getOrderNo() + "】已发货，请注意查收。", "2", orderId, order.getSellerId());
+                        "您的订单【" + order.getOrderNo() + "】已发货，请注意查收。", "0", orderId, order.getSellerId());
             }
         }
         return rows;
@@ -248,7 +248,7 @@ public class MarketOrderServiceImpl implements IMarketOrderService {
         if (rows > 0) {
             MarketOrder order = marketOrderMapper.selectMarketOrderById(orderId);
             if (order != null) {
-                marketMessageService.sendNotification(order.getSellerId(), "订单已收货", "买家已确认收货，交易完成。", "2", orderId,
+                marketMessageService.sendNotification(order.getSellerId(), "订单已收货", "买家已确认收货，交易完成。", "0", orderId,
                         order.getBuyerId());
             }
         }
@@ -274,7 +274,7 @@ public class MarketOrderServiceImpl implements IMarketOrderService {
         if (rows > 0) {
             MarketOrder order = marketOrderMapper.selectMarketOrderById(orderId);
             if (order != null) {
-                marketMessageService.sendNotification(order.getSellerId(), "申请退款通知", "买家申请退款，原因：" + refundReason, "2",
+                marketMessageService.sendNotification(order.getSellerId(), "申请退款通知", "买家申请退款，原因：" + refundReason, "0",
                         orderId, order.getBuyerId());
             }
         }
@@ -313,7 +313,7 @@ public class MarketOrderServiceImpl implements IMarketOrderService {
         if (rows > 0) {
             String title = isAgree ? "退款申请已通过" : "退款申请已拒绝";
             String content = isAgree ? "商家已同意您的退款申请，款项将原路返回。" : "商家拒绝了您的退款申请。";
-            marketMessageService.sendNotification(order.getBuyerId(), title, content, "2", orderId,
+            marketMessageService.sendNotification(order.getBuyerId(), title, content, "0", orderId,
                     order.getSellerId());
         }
         return rows;

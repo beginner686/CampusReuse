@@ -23,7 +23,7 @@
 
     <!-- 求购列表 -->
     <el-row :gutter="20" v-loading="loading">
-      <el-col :span="24" v-for="item in demandList" :key="item.demandId" style="margin-bottom: 15px">
+      <el-col :span="24" v-for="item in demandList" :key="item.demandId" :id="'demand-' + item.demandId" style="margin-bottom: 15px">
         <el-card shadow="hover" class="demand-card">
           <div class="demand-header">
             <span class="demand-title">{{ item.title }}</span>
@@ -52,17 +52,70 @@
           <div class="comment-section" v-if="item.showComments">
              <div class="comment-list" v-loading="item.loadingComments">
                 <div v-if="!item.comments || item.comments.length === 0" class="no-comment">暂无评论</div>
-                <div v-else class="comment-item" v-for="comment in item.comments" :key="comment.commentId">
+                <div v-else v-for="comment in getTopLevelComments(item)" :key="comment.commentId" class="comment-item">
                     <div class="comment-user">
                         <img :src="comment.userAvatar || defMsgAvatar" class="user-avatar">
                         <span class="user-name">{{ comment.userNickName }}</span>
                         <span class="comment-time">{{ parseTime(comment.createTime) }}</span>
                     </div>
                     <div class="comment-content">{{ comment.content }}</div>
+                    <div class="comment-actions">
+                        <el-button link type="primary" size="small" @click="handleReply(item, comment)">回复</el-button>
+                        <el-button 
+                          v-if="userStore.id === comment.userId" 
+                          link 
+                          type="danger" 
+                          size="small" 
+                          @click="handleDeleteComment(comment, item)"
+                        >删除</el-button>
+                    </div>
+
+                    <!-- 内联回复框 -->
+                    <div class="inline-reply-box" v-if="item.replyingTo === comment.commentId">
+                      <el-input v-model="item.replyContent" placeholder="回复该评论..." size="small" @keyup.enter="submitInlineReply(item, comment)">
+                        <template #append>
+                          <el-button type="primary" @click="submitInlineReply(item, comment)">发送</el-button>
+                        </template>
+                      </el-input>
+                      <el-button link size="small" @click="cancelReply(item)" style="margin-left: 10px;">取消</el-button>
+                    </div>
+
+                    <!-- 回复区域 -->
+                    <div class="reply-section" v-if="getReplyCount(item, comment.commentId) > 0">
+                      <el-button link type="primary" @click="toggleReplies(item, comment.commentId)" class="toggle-replies-btn" style="padding-left: 0;">
+                        <el-icon v-if="!item.expandedComments || !item.expandedComments[comment.commentId]"><ArrowRight /></el-icon>
+                        <el-icon v-else><ArrowDown /></el-icon>
+                        {{ (item.expandedComments && item.expandedComments[comment.commentId]) ? '收起回复' : `展开${getReplyCount(item, comment.commentId)}条回复` }}
+                      </el-button>
+                      
+                      <div class="reply-list" v-if="item.expandedComments && item.expandedComments[comment.commentId]">
+                        <div v-for="reply in getReplies(item, comment.commentId)" :key="reply.commentId" class="reply-item">
+                          <div class="reply-header">
+                            <span class="user-name">{{ reply.userNickName }}</span>
+                            <span class="reply-time">{{ parseTime(reply.createTime) }}</span>
+                          </div>
+                          <div class="reply-content">{{ reply.content }}</div>
+                          <div class="reply-actions">
+                            <el-button link type="primary" size="small" @click="handleReply(item, reply)">回复</el-button>
+                            <el-button v-if="userStore.id === reply.userId" link type="danger" size="small" @click="handleDeleteComment(reply, item)">删除</el-button>
+                          </div>
+                          
+                          <!-- 回复的内联回复框 -->
+                          <div class="inline-reply-box" v-if="item.replyingTo === reply.commentId">
+                            <el-input v-model="item.replyContent" placeholder="回复该评论..." size="small" @keyup.enter="submitInlineReply(item, reply)">
+                              <template #append>
+                                <el-button type="primary" @click="submitInlineReply(item, reply)">发送</el-button>
+                              </template>
+                            </el-input>
+                            <el-button link size="small" @click="cancelReply(item)" style="margin-left: 10px;">取消</el-button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                 </div>
              </div>
              <div class="comment-input">
-                <el-input v-model="item.newComment" placeholder="我有闲置，联系我..." class="input-with-select">
+                <el-input v-model="item.newComment" placeholder="我有闲置，联系我..." class="input-with-select" @keyup.enter="submitComment(item)">
                    <template #append>
                      <el-button icon="Position" @click="submitComment(item)"></el-button>
                    </template>
@@ -85,22 +138,26 @@
 
 <script setup name="DemandList">
 import { listDemand } from "@/api/market/demand"
-import { listComment, addComment } from "@/api/market/comment" // Need request for specific demand comments via generic list or new API?
-// Actually I added /market/comment/demand/{demandId} in Controller. I should use that.
+import { listComment, addComment, delComment } from "@/api/market/comment"
 import request from '@/utils/request'
-import defAvatar from "@/assets/images/profile.jpg" // Using default profile image if needed
+import defAvatar from "@/assets/images/profile.jpg"
+import useUserStore from '@/store/modules/user'
+import { ArrowRight, ArrowDown } from '@element-plus/icons-vue'
 
+const { proxy } = getCurrentInstance()
 const loading = ref(true)
 const demandList = ref([])
 const total = ref(0)
 const defMsgAvatar = defAvatar
+const userStore = useUserStore()
+const route = useRoute()
 
 const data = reactive({
   queryParams: {
     pageNum: 1,
     pageSize: 10,
     title: null,
-    status: '0' // Only show active demands by default? Or all? Let's show all but highlight status. Actually user usually wants active.
+    status: '0' 
   }
 })
 
@@ -112,6 +169,22 @@ function getList() {
     demandList.value = response.rows
     total.value = response.total
     loading.value = false
+    
+    // 检查是否有高亮请求（来自通知跳转）
+    if (route.query.highlightId) {
+        nextTick(() => {
+            const item = demandList.value.find(d => d.demandId == route.query.highlightId);
+            if (item) {
+                 // 自动展开评论
+                 if (!item.showComments) {
+                     handleComment(item);
+                 }
+                 // 滚动到该位置
+                 const el = document.getElementById(`demand-${item.demandId}`);
+                 if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        });
+    }
   })
 }
 
@@ -158,30 +231,107 @@ function toggleComments(item) {
 
 function loadComments(item) {
     item.loadingComments = true;
-    // Use the new API
     request({
         url: '/market/comment/demand/' + item.demandId,
         method: 'get'
     }).then(res => {
         item.comments = res.data;
         item.loadingComments = false;
+        if (!item.expandedComments) item.expandedComments = {};
     })
 }
 
 function submitComment(item) {
-    if (!item.newComment) {
-        ElMessage.warning("请输入评论内容");
+    if (!item.newComment || !item.newComment.trim()) {
+        proxy.$modal.msgWarning("请输入评论内容");
         return;
     }
     const data = {
         demandId: item.demandId,
-        content: item.newComment,
+        content: item.newComment.trim(),
         parentId: 0
     };
     addComment(data).then(res => {
-        ElMessage.success("评论成功");
+        proxy.$modal.msgSuccess("评论成功");
         item.newComment = "";
         loadComments(item);
+    })
+}
+
+function handleDeleteComment(comment, item) {
+    proxy.$modal.confirm('是否确认删除这条评论？').then(function() {
+      return delComment(comment.commentId);
+    }).then(() => {
+      proxy.$modal.msgSuccess("删除成功");
+      loadComments(item);
+    }).catch(() => {});
+}
+
+// 辅助函数：获取顶级评论
+function getTopLevelComments(item) {
+  if (!item.comments) return [];
+  return item.comments.filter(c => !c.parentId || c.parentId === 0);
+}
+
+// 辅助函数：获取回复列表
+function getReplies(item, parentId) {
+  if (!item.comments) return [];
+  return item.comments
+    .filter(c => c.parentId === parentId)
+    .sort((a, b) => new Date(a.createTime) - new Date(b.createTime));
+}
+
+// 辅助函数：获取回复数量
+function getReplyCount(item, parentId) {
+  if (!item.comments) return 0;
+  return item.comments.filter(c => c.parentId === parentId).length;
+}
+
+// 切换回复展开/收起
+function toggleReplies(item, commentId) {
+  if (!item.expandedComments) item.expandedComments = {};
+  item.expandedComments[commentId] = !item.expandedComments[commentId];
+}
+
+// 点击回复按钮
+function handleReply(item, comment) {
+    item.replyingTo = comment.commentId;
+    item.replyContent = ''; 
+}
+
+// 取消回复
+function cancelReply(item) {
+    item.replyingTo = null;
+    item.replyContent = '';
+}
+
+// 提交内联回复
+function submitInlineReply(item, parentComment) {
+    if (!item.replyContent || !item.replyContent.trim()) {
+        proxy.$modal.msgWarning("请输入回复内容");
+        return;
+    }
+    
+    let parentId = parentComment.commentId;
+    // 如果回复的是一个回复（parent_id != 0），则新的回复parent_id应该设为顶层评论的ID
+    if (parentComment.parentId && parentComment.parentId !== 0) {
+        parentId = parentComment.parentId;
+    }
+    
+    const data = {
+        demandId: item.demandId,
+        content: item.replyContent.trim(),
+        parentId: parentId
+    };
+    
+    addComment(data).then(res => {
+        proxy.$modal.msgSuccess("回复成功");
+        item.replyContent = "";
+        item.replyingTo = null;
+        loadComments(item); 
+        // 自动展开
+        if (!item.expandedComments) item.expandedComments = {};
+        item.expandedComments[parentId] = true;
     })
 }
 
@@ -325,8 +475,73 @@ onMounted(() => {
                     color: #606266;
                     padding-left: 32px;
                 }
+
+            
+            /* 新增样式 */
+            .comment-actions {
+                margin-top: 5px;
+                display: flex;
+                gap: 10px;
+                padding-left: 32px;
+            }
+
+            .inline-reply-box {
+                margin-top: 10px;
+                display: flex;
+                align-items: center;
+                padding-left: 32px;
+            }
+
+            .reply-section {
+                margin-top: 10px;
+                margin-left: 32px;
+                background-color: rgba(245, 247, 250, 0.5);
+                padding: 10px;
+                border-radius: 4px; border-left: 2px solid #e4e7ed;
+                
+                .reply-list {
+                    margin-top: 10px;
+                }
+
+                .reply-item {
+                    margin-bottom: 10px;
+                    padding-bottom: 10px;
+                    border-bottom: 1px dashed #ebeef5;
+                    
+                    &:last-child {
+                        border-bottom: none;
+                        margin-bottom: 0;
+                        padding-bottom: 0;
+                    }
+
+                    .reply-header {
+                        display: flex;
+                        justify-content: space-between;
+                        font-size: 12px;
+                        color: #606266;
+                        margin-bottom: 5px;
+                        
+                        .user-name {
+                            font-weight: bold;
+                             color: #409EFF;
+                        }
+                    }
+                    
+                    .reply-content {
+                        font-size: 13px;
+                        color: #303133;
+                        margin-bottom: 5px;
+                    }
+                    
+                    .reply-actions {
+                        display: flex;
+                        gap: 10px;
+                        font-size: 12px;
+                    }
+                }
             }
         }
     }
+}
 }
 </style>

@@ -20,6 +20,15 @@
         <el-tooltip content="布局大小" effect="dark" placement="bottom">
           <size-select id="size-select" class="right-menu-item hover-effect" />
         </el-tooltip>
+        
+        <!-- 消息通知铃铛 -->
+        <el-tooltip content="消息通知" effect="dark" placement="bottom">
+          <div class="right-menu-item hover-effect notification-bell" @click="goToMessages">
+            <el-badge :value="unreadCount" :hidden="unreadCount === 0" :max="99">
+              <el-icon :size="18"><Bell /></el-icon>
+            </el-badge>
+          </div>
+        </el-tooltip>
       </template>
 
       <el-dropdown @command="handleCommand" class="avatar-container right-menu-item hover-effect" trigger="hover">
@@ -47,6 +56,7 @@
 
 <script setup>
 import { ElMessageBox, ElNotification } from 'element-plus'
+import { Bell } from '@element-plus/icons-vue'
 import { getToken } from '@/utils/auth'
 import Breadcrumb from '@/components/Breadcrumb'
 import TopNav from '@/components/TopNav'
@@ -57,10 +67,29 @@ import HeaderSearch from '@/components/HeaderSearch'
 import useAppStore from '@/store/modules/app'
 import useUserStore from '@/store/modules/user'
 import useSettingsStore from '@/store/modules/settings'
+import { getUnreadCount as fetchUnreadCount } from '@/api/market/message'
 
 const appStore = useAppStore()
 const userStore = useUserStore()
 const settingsStore = useSettingsStore()
+const router = useRouter()
+
+// 未读消息数量
+const unreadCount = ref(0)
+
+// 获取未读消息数量
+function loadUnreadCount() {
+  if (getToken()) {
+    fetchUnreadCount().then(res => {
+      unreadCount.value = res.data || 0
+    }).catch(() => {})
+  }
+}
+
+// 跳转到消息中心
+function goToMessages() {
+  router.push('/user/profile?activeTab=myMessage')
+}
 
 function toggleSideBar() {
   appStore.toggleSideBar()
@@ -152,6 +181,8 @@ function websocketOnMessage(e) {
     if (msgObj.type === 'notification') {
        const content = msgObj.data.content
        const title = msgObj.data.title || '新消息提醒'
+       // 增加未读数
+       unreadCount.value++
        ElNotification({
          title: title,
          message: content,
@@ -159,8 +190,7 @@ function websocketOnMessage(e) {
          duration: 5000,
          onClick: () => {
             // 点击通知跳转到消息中心
-            // router.push('/user/profile?tab=myMessage') // 需要 router 实例，这里得引入 router
-            // 因为在 setup 中，可以使用 useRouter
+            router.push('/user/profile?activeTab=myMessage')
          }
        })
     }
@@ -188,7 +218,14 @@ function reconnect() {
 onMounted(() => {
   if (getToken()) {
     initWebSocket()
+    loadUnreadCount()  // 获取未读消息数量
+    // 监听全局未读数更新事件
+    window.addEventListener('unread-update', loadUnreadCount)
   }
+})
+
+onUnmounted(() => {
+  window.removeEventListener('unread-update', loadUnreadCount)
 })
 
 // 监听路由变化或登录状态变化可能需要重新连接，这里简单处理
@@ -266,6 +303,24 @@ onMounted(() => {
           
           &:hover {
             transform: scale(1.15);
+          }
+        }
+      }
+      
+      &.notification-bell {
+        display: flex;
+        align-items: center;
+        
+        .el-badge {
+          line-height: 1;
+        }
+        
+        .el-icon {
+          color: #606266;
+          transition: color 0.3s;
+          
+          &:hover {
+            color: #409eff;
           }
         }
       }

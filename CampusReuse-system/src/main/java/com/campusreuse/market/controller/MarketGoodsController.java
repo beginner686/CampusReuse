@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.campusreuse.common.annotation.Log;
 import com.campusreuse.common.core.controller.BaseController;
 import com.campusreuse.common.core.domain.AjaxResult;
+import com.campusreuse.common.core.domain.entity.SysUser;
 import com.campusreuse.common.enums.BusinessType;
 import com.campusreuse.market.domain.MarketGoods;
 import com.campusreuse.market.service.IMarketGoodsService;
@@ -29,17 +30,21 @@ import com.campusreuse.common.core.page.TableDataInfo;
  */
 @RestController
 @RequestMapping("/market/goods")
-public class MarketGoodsController extends BaseController
-{
+public class MarketGoodsController extends BaseController {
     @Autowired
     private IMarketGoodsService marketGoodsService;
 
     /**
      * 查询商品列表
+     * 管理员可查看所有商品，普通用户只能查看自己的商品
      */
     @GetMapping("/list")
-    public TableDataInfo list(MarketGoods marketGoods)
-    {
+    public TableDataInfo list(MarketGoods marketGoods) {
+        Long userId = getUserId();
+        // 非管理员只能查看自己的商品
+        if (!SysUser.isAdmin(userId)) {
+            marketGoods.setSellerId(userId);
+        }
         startPage();
         List<MarketGoods> list = marketGoodsService.selectMarketGoodsList(marketGoods);
         return getDataTable(list);
@@ -51,8 +56,7 @@ public class MarketGoodsController extends BaseController
     @PreAuthorize("@ss.hasPermi('market:goods:export')")
     @Log(title = "商品", businessType = BusinessType.EXPORT)
     @PostMapping("/export")
-    public void export(HttpServletResponse response, MarketGoods marketGoods)
-    {
+    public void export(HttpServletResponse response, MarketGoods marketGoods) {
         List<MarketGoods> list = marketGoodsService.selectMarketGoodsList(marketGoods);
         ExcelUtil<MarketGoods> util = new ExcelUtil<MarketGoods>(MarketGoods.class);
         util.exportExcel(response, list, "商品数据");
@@ -62,8 +66,7 @@ public class MarketGoodsController extends BaseController
      * 获取商品详细信息
      */
     @GetMapping(value = "/{goodsId}")
-    public AjaxResult getInfo(@PathVariable("goodsId") Long goodsId)
-    {
+    public AjaxResult getInfo(@PathVariable("goodsId") Long goodsId) {
         // 增加浏览次数
         marketGoodsService.incrementViewCount(goodsId);
         return success(marketGoodsService.selectMarketGoodsById(goodsId));
@@ -72,36 +75,57 @@ public class MarketGoodsController extends BaseController
     /**
      * 新增商品
      */
-    @PreAuthorize("@ss.hasPermi('market:goods:add')")
+    @PreAuthorize("@ss.hasPermi('market:goods:add') || @ss.hasRole('common') || @ss.hasRole('student')")
     @Log(title = "商品", businessType = BusinessType.INSERT)
     @PostMapping
-    public AjaxResult add(@RequestBody MarketGoods marketGoods)
-    {
+    public AjaxResult add(@RequestBody MarketGoods marketGoods) {
         marketGoods.setSellerId(getUserId());
         marketGoods.setCreateBy(getUsername());
         return toAjax(marketGoodsService.insertMarketGoods(marketGoods));
     }
 
     /**
-     * 修改商品
+     * 修改商品（带权限校验）
      */
-    @PreAuthorize("@ss.hasPermi('market:goods:edit')")
+    @PreAuthorize("@ss.hasPermi('market:goods:edit') || @ss.hasRole('common') || @ss.hasRole('student')")
     @Log(title = "商品", businessType = BusinessType.UPDATE)
     @PutMapping
-    public AjaxResult edit(@RequestBody MarketGoods marketGoods)
-    {
+    public AjaxResult edit(@RequestBody MarketGoods marketGoods) {
+        // 权限校验：非管理员只能修改自己的商品
+        Long userId = getUserId();
+        if (!SysUser.isAdmin(userId)) {
+            MarketGoods existGoods = marketGoodsService.selectMarketGoodsById(marketGoods.getGoodsId());
+            if (existGoods == null) {
+                return AjaxResult.error("商品不存在");
+            }
+            if (!userId.equals(existGoods.getSellerId())) {
+                return AjaxResult.error("您无权修改他人的商品");
+            }
+        }
         marketGoods.setUpdateBy(getUsername());
         return toAjax(marketGoodsService.updateMarketGoods(marketGoods));
     }
 
     /**
-     * 删除商品
+     * 删除商品（带权限校验）
      */
-    @PreAuthorize("@ss.hasPermi('market:goods:remove')")
+    @PreAuthorize("@ss.hasPermi('market:goods:remove') || @ss.hasRole('common') || @ss.hasRole('student')")
     @Log(title = "商品", businessType = BusinessType.DELETE)
-	@DeleteMapping("/{goodsIds}")
-    public AjaxResult remove(@PathVariable Long[] goodsIds)
-    {
+    @DeleteMapping("/{goodsIds}")
+    public AjaxResult remove(@PathVariable Long[] goodsIds) {
+        // 权限校验：非管理员只能删除自己的商品
+        Long userId = getUserId();
+        if (!SysUser.isAdmin(userId)) {
+            for (Long goodsId : goodsIds) {
+                MarketGoods existGoods = marketGoodsService.selectMarketGoodsById(goodsId);
+                if (existGoods == null) {
+                    return AjaxResult.error("商品ID " + goodsId + " 不存在");
+                }
+                if (!userId.equals(existGoods.getSellerId())) {
+                    return AjaxResult.error("您无权删除他人的商品");
+                }
+            }
+        }
         return toAjax(marketGoodsService.deleteMarketGoodsByIds(goodsIds));
     }
 
@@ -109,8 +133,7 @@ public class MarketGoodsController extends BaseController
      * 更新商品状态
      */
     @PutMapping("/status")
-    public AjaxResult updateStatus(@RequestBody MarketGoods marketGoods)
-    {
+    public AjaxResult updateStatus(@RequestBody MarketGoods marketGoods) {
         return toAjax(marketGoodsService.updateGoodsStatus(marketGoods.getGoodsId(), marketGoods.getGoodsStatus()));
     }
 
@@ -120,9 +143,8 @@ public class MarketGoodsController extends BaseController
     @PreAuthorize("@ss.hasPermi('market:goods:audit')")
     @Log(title = "商品审核", businessType = BusinessType.UPDATE)
     @PutMapping("/audit")
-    public AjaxResult audit(@RequestBody MarketGoods marketGoods)
-    {
-        return toAjax(marketGoodsService.auditGoods(marketGoods.getGoodsId(), marketGoods.getAuditStatus(), marketGoods.getAuditRemark()));
+    public AjaxResult audit(@RequestBody MarketGoods marketGoods) {
+        return toAjax(marketGoodsService.auditGoods(marketGoods.getGoodsId(), marketGoods.getAuditStatus(),
+                marketGoods.getAuditRemark()));
     }
 }
-

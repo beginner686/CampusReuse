@@ -84,28 +84,6 @@ export const constantRoutes = [
       }
     ]
   },
-  // 商品大厅（面向学生用户的前台功能）
-  {
-    path: '/mall',
-    component: Layout,
-    redirect: '/mall/list',
-    meta: { title: '商品大厅', icon: 'shopping' },
-    children: [
-      {
-        path: 'list',
-        component: () => import('@/views/market/goods/list'),
-        name: 'GoodsMall',
-        meta: { title: '商品浏览', icon: 'list' }
-      },
-      {
-        path: 'detail/:goodsId(\\d+)',
-        component: () => import('@/views/market/goods/detail'),
-        name: 'GoodsDetail',
-        hidden: true,
-        meta: { title: '商品详情', activeMenu: '/mall/list' }
-      }
-    ]
-  },
   // 个人中心-商品管理路由
   {
     path: '/member/goods',
@@ -131,11 +109,40 @@ export const constantRoutes = [
         meta: { title: '商品详情', activeMenu: '/user/profile' }
       }
     ]
+  },
+  // 求购大厅
+  {
+    path: '/market/demand',
+    component: Layout,
+    hidden: true,
+    children: [
+      {
+        path: '',
+        component: () => import('@/views/market/demand/list'),
+        name: 'DemandList',
+        meta: { title: '求购大厅' }
+      }
+    ]
   }
 ]
 
 // 动态路由，基于用户权限动态去加载
 export const dynamicRoutes = [
+  // 商品大厅详情页（需要登录才能访问）
+  {
+    path: '/mall/detail/:goodsId(\\d+)',
+    component: Layout,
+    hidden: true,
+    permissions: ['mall:goods:list'],
+    children: [
+      {
+        path: '',
+        component: () => import('@/views/market/goods/detail'),
+        name: 'MallGoodsDetail',
+        meta: { title: '商品详情', activeMenu: '/mall/goods-list' }
+      }
+    ]
+  },
   {
     path: '/system/user-auth',
     component: Layout,

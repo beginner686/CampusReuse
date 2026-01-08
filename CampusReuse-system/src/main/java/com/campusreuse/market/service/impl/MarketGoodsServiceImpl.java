@@ -2,6 +2,9 @@ package com.campusreuse.market.service.impl;
 
 import java.util.List;
 import com.campusreuse.common.utils.DateUtils;
+import com.campusreuse.common.utils.SecurityUtils;
+import com.campusreuse.common.core.domain.entity.SysUser;
+import com.campusreuse.common.exception.ServiceException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.campusreuse.market.mapper.MarketGoodsMapper;
@@ -31,7 +34,7 @@ public class MarketGoodsServiceImpl implements IMarketGoodsService {
     }
 
     /**
-     * 查询商品列表
+     * 查询商品列表（带数据权限过滤）
      * 
      * @param marketGoods 商品
      * @return 商品
@@ -49,6 +52,9 @@ public class MarketGoodsServiceImpl implements IMarketGoodsService {
      */
     @Override
     public int insertMarketGoods(MarketGoods marketGoods) {
+        // 设置卖家ID为当前登录用户
+        marketGoods.setSellerId(SecurityUtils.getUserId());
+        marketGoods.setCreateBy(SecurityUtils.getUsername());
         marketGoods.setCreateTime(DateUtils.getNowDate());
         marketGoods.setDelFlag("0");
         marketGoods.setGoodsStatus("0"); // 默认在售
@@ -59,37 +65,69 @@ public class MarketGoodsServiceImpl implements IMarketGoodsService {
     }
 
     /**
-     * 修改商品
+     * 修改商品（带权限校验）
      * 
      * @param marketGoods 商品
      * @return 结果
      */
     @Override
     public int updateMarketGoods(MarketGoods marketGoods) {
+        // 权限校验：非管理员只能修改自己的商品
+        checkGoodsPermission(marketGoods.getGoodsId());
+        marketGoods.setUpdateBy(SecurityUtils.getUsername());
         marketGoods.setUpdateTime(DateUtils.getNowDate());
         return marketGoodsMapper.updateMarketGoods(marketGoods);
     }
 
     /**
-     * 批量删除商品
+     * 批量删除商品（带权限校验）
      * 
      * @param goodsIds 需要删除的商品主键
      * @return 结果
      */
     @Override
     public int deleteMarketGoodsByIds(Long[] goodsIds) {
+        // 权限校验：非管理员只能删除自己的商品
+        for (Long goodsId : goodsIds) {
+            checkGoodsPermission(goodsId);
+        }
         return marketGoodsMapper.deleteMarketGoodsByIds(goodsIds);
     }
 
     /**
-     * 删除商品信息
+     * 删除商品信息（带权限校验）
      * 
      * @param goodsId 商品主键
      * @return 结果
      */
     @Override
     public int deleteMarketGoodsById(Long goodsId) {
+        // 权限校验
+        checkGoodsPermission(goodsId);
         return marketGoodsMapper.deleteMarketGoodsById(goodsId);
+    }
+
+    /**
+     * 校验商品操作权限
+     * 非管理员用户只能操作自己发布的商品
+     * 
+     * @param goodsId 商品ID
+     */
+    private void checkGoodsPermission(Long goodsId) {
+        Long userId = SecurityUtils.getUserId();
+        // 管理员跳过权限校验
+        if (SysUser.isAdmin(userId)) {
+            return;
+        }
+        // 查询商品信息
+        MarketGoods goods = marketGoodsMapper.selectMarketGoodsById(goodsId);
+        if (goods == null) {
+            throw new ServiceException("商品不存在");
+        }
+        // 校验是否为商品所有者
+        if (!userId.equals(goods.getSellerId())) {
+            throw new ServiceException("您无权操作他人的商品");
+        }
     }
 
     /**

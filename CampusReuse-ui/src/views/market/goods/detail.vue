@@ -45,18 +45,6 @@
                 </el-col>
                 <el-col :span="12">
                   <div class="meta-item">
-                    <span class="label">浏览次数：</span>
-                    <span>{{ goodsInfo.viewCount || 0 }}</span>
-                  </div>
-                </el-col>
-                <el-col :span="12">
-                  <div class="meta-item">
-                    <span class="label">收藏次数：</span>
-                    <span>{{ goodsInfo.favoriteCount || 0 }}</span>
-                  </div>
-                </el-col>
-                <el-col :span="12">
-                  <div class="meta-item">
                     <span class="label">卖家：</span>
                     <span>{{ goodsInfo.sellerNickName || '未知' }}</span>
                   </div>
@@ -74,6 +62,11 @@
                   </div>
                 </el-col>
               </el-row>
+              <!-- 浏览和收藏统计 -->
+              <div class="stats-row">
+                <span class="stat-item"><el-icon><View /></el-icon> {{ goodsInfo.viewCount || 0 }}</span>
+                <span class="stat-item"><el-icon><StarFilled /></el-icon> {{ goodsInfo.favoriteCount || 0 }}</span>
+              </div>
             </div>
             <div class="action-buttons">
               <el-button type="primary" size="large" @click="handleAddToCart" :disabled="goodsInfo.goodsStatus !== '0'">
@@ -108,22 +101,67 @@
             />
           </el-form-item>
           <el-form-item>
-            <el-rate v-model="commentForm.rating" show-score text-color="#ff9900" />
-            <el-button type="primary" @click="handleSubmitComment" style="margin-left: 20px">提交评论</el-button>
+            <el-button type="primary" @click="handleSubmitComment">提交评论</el-button>
           </el-form-item>
         </el-form>
 
         <div class="comment-list">
-          <div v-for="comment in commentList" :key="comment.commentId" class="comment-item">
+          <!-- 只显示顶级评论 -->
+          <div v-for="comment in topLevelComments" :key="comment.commentId" class="comment-item">
             <div class="comment-header">
               <span class="user-name">{{ comment.userNickName }}</span>
-              <el-rate v-model="comment.rating" disabled size="small" />
               <span class="comment-time">{{ parseTime(comment.createTime) }}</span>
             </div>
             <div class="comment-content">{{ comment.content }}</div>
             <div class="comment-actions">
               <el-button link @click="handleReply(comment)">回复</el-button>
-              <el-button link><i class="el-icon-thumb"></i> 点赞 ({{ comment.likeCount || 0 }})</el-button>
+              <el-button link @click="handleLike(comment)">点赞 ({{ comment.likeCount || 0 }})</el-button>
+              <el-button link type="danger" @click="handleDeleteComment(comment)" v-if="canDeleteComment(comment)">删除</el-button>
+            </div>
+            
+            <!-- 内联回复输入框 -->
+            <div class="inline-reply-box" v-if="replyingTo === comment.commentId">
+              <el-input v-model="replyContent" placeholder="回复该评论..." size="small" @keyup.enter="submitReply(comment)">
+                <template #append>
+                  <el-button type="primary" @click="submitReply(comment)">发送</el-button>
+                </template>
+              </el-input>
+              <el-button link size="small" @click="cancelReply" style="margin-left: 10px;">取消</el-button>
+            </div>
+            
+            <!-- 回复区域（折叠） -->
+            <div class="reply-section" v-if="getReplyCount(comment.commentId) > 0">
+              <el-button link type="primary" @click="toggleReplies(comment.commentId)" class="toggle-replies-btn">
+                <el-icon v-if="!expandedComments[comment.commentId]"><ArrowRight /></el-icon>
+                <el-icon v-else><ArrowDown /></el-icon>
+                {{ expandedComments[comment.commentId] ? '收起回复' : `展开${getReplyCount(comment.commentId)}条回复` }}
+              </el-button>
+              
+              <!-- 展开后的回复列表 -->
+              <div class="reply-list" v-show="expandedComments[comment.commentId]">
+                <div v-for="reply in getReplies(comment.commentId)" :key="reply.commentId" class="reply-item">
+                  <div class="reply-header">
+                    <span class="user-name">{{ reply.userNickName }}</span>
+                    <span class="reply-time">{{ parseTime(reply.createTime) }}</span>
+                  </div>
+                  <div class="reply-content">{{ reply.content }}</div>
+                  <div class="reply-actions">
+                    <el-button link size="small" @click="handleReply(reply)">回复</el-button>
+                    <el-button link size="small" @click="handleLike(reply)">点赞 ({{ reply.likeCount || 0 }})</el-button>
+                    <el-button link size="small" type="danger" @click="handleDeleteComment(reply)" v-if="canDeleteComment(reply)">删除</el-button>
+                  </div>
+                  
+                  <!-- 回复的内联回复输入框 -->
+                  <div class="inline-reply-box" v-if="replyingTo === reply.commentId">
+                    <el-input v-model="replyContent" placeholder="回复该评论..." size="small" @keyup.enter="submitReply(reply)">
+                      <template #append>
+                        <el-button type="primary" @click="submitReply(reply)">发送</el-button>
+                      </template>
+                    </el-input>
+                    <el-button link size="small" @click="cancelReply" style="margin-left: 10px;">取消</el-button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -133,16 +171,19 @@
 </template>
 
 <script setup name="GoodsDetail">
-import { getGoods, addGoods, addFavorite, delFavorite } from "@/api/market/goods"
+import { getGoods, addGoods } from "@/api/market/goods"
 import { recordHistory } from "@/api/market/history"
 import { listComment, addComment, delComment, getCommentsByGoodsId } from "@/api/market/comment"
 import { addCart } from "@/api/market/cart"
 import { toggleFavorite, checkFavorite } from "@/api/market/favorite"
 import { createOrder } from "@/api/market/order"
+import { View, StarFilled, ArrowRight, ArrowDown } from '@element-plus/icons-vue'
+import useUserStore from '@/store/modules/user'
 
 const { proxy } = getCurrentInstance()
 const route = useRoute()
 const router = useRouter()
+const userStore = useUserStore()
 
 const loading = ref(true)
 const goodsInfo = ref(null)
@@ -151,6 +192,9 @@ const isFavorited = ref(false)
 const currentImage = ref('')
 const imageList = ref([])
 const commentInputRef = ref(null)
+const expandedComments = ref({})  // 控制评论展开/收起状态
+const replyingTo = ref(null)      // 当前正在回复的评论ID
+const replyContent = ref('')      // 内联回复框内容
 
 const commentForm = reactive({
   goodsId: null,
@@ -158,6 +202,28 @@ const commentForm = reactive({
   rating: 5,
   parentId: 0
 })
+
+// 计算属性：获取顶级评论（parentId为0或null）
+const topLevelComments = computed(() => {
+  return commentList.value.filter(c => !c.parentId || c.parentId === 0)
+})
+
+// 获取某个评论的回复列表（按时间正序，最新在下面）
+function getReplies(parentId) {
+  return commentList.value
+    .filter(c => c.parentId === parentId)
+    .sort((a, b) => new Date(a.createTime) - new Date(b.createTime))
+}
+
+// 获取某个评论的回复数量
+function getReplyCount(parentId) {
+  return commentList.value.filter(c => c.parentId === parentId).length
+}
+
+// 切换回复展开/收起
+function toggleReplies(commentId) {
+  expandedComments.value[commentId] = !expandedComments.value[commentId]
+}
 
 // 图片服务器地址
 const baseUrl = import.meta.env.VITE_APP_BASE_API
@@ -269,14 +335,85 @@ function handleSubmitComment() {
     proxy.$modal.msgSuccess('评论成功')
     commentForm.content = ''
     commentForm.rating = 5
+    commentForm.parentId = 0  // 重置parentId
     getComments()
   })
 }
 
-/** 回复评论 */
+/** 回复评论 - 显示内联回复框 */
 function handleReply(comment) {
-  commentForm.parentId = comment.commentId
-  proxy.$modal.msgInfo('回复功能开发中')
+  replyingTo.value = comment.commentId
+  replyContent.value = ''
+  // 展开回复列表（如果是回复顶级评论）
+  if (!comment.parentId || comment.parentId === 0) {
+    expandedComments.value[comment.commentId] = true
+  }
+}
+
+/** 提交内联回复 */
+function submitReply(comment) {
+  if (!replyContent.value.trim()) {
+    proxy.$modal.msgWarning('请输入回复内容')
+    return
+  }
+  
+  // 获取顶级评论的ID（如果当前评论有parentId，说明它是回复，需要找到顶级评论）
+  const topParentId = comment.parentId && comment.parentId !== 0 ? comment.parentId : comment.commentId
+  
+  const replyData = {
+    goodsId: goodsInfo.value.goodsId,
+    content: replyContent.value,
+    parentId: topParentId,  // 始终使用顶级评论的ID
+    rating: 5
+  }
+  
+  addComment(replyData).then(() => {
+    proxy.$modal.msgSuccess('回复成功')
+    replyContent.value = ''
+    replyingTo.value = null
+    getComments()
+    // 展开回复列表
+    expandedComments.value[topParentId] = true
+  })
+}
+
+/** 取消回复 */
+function cancelReply() {
+  replyingTo.value = null
+  replyContent.value = ''
+}
+
+/** 点赞评论（切换模式） */
+function handleLike(comment) {
+  // 检查是否已点赞（使用本地状态）
+  if (comment.isLiked) {
+    // 取消点赞
+    comment.likeCount = Math.max(0, (comment.likeCount || 0) - 1)
+    comment.isLiked = false
+    proxy.$modal.msgSuccess('已取消点赞')
+  } else {
+    // 点赞
+    comment.likeCount = (comment.likeCount || 0) + 1
+    comment.isLiked = true
+    proxy.$modal.msgSuccess('点赞成功')
+  }
+}
+
+/** 判断是否可以删除评论（评论作者或管理员） */
+function canDeleteComment(comment) {
+  const currentUserId = userStore.userId || userStore.id
+  const isAdmin = userStore.roles && userStore.roles.includes('admin')
+  return comment.userId == currentUserId || isAdmin
+}
+
+/** 删除评论 */
+function handleDeleteComment(comment) {
+  proxy.$modal.confirm('确定要删除这条评论吗？').then(() => {
+    delComment(comment.commentId).then(() => {
+      proxy.$modal.msgSuccess('删除成功')
+      getComments()
+    })
+  }).catch(() => {})
 }
 
 onMounted(() => {
@@ -329,6 +466,21 @@ onMounted(() => {
 
     .el-button {
       margin-right: 10px;
+    }
+  }
+
+  .stats-row {
+    display: flex;
+    justify-content: flex-end;
+    gap: 20px;
+    margin-top: 15px;
+    color: #909399;
+    font-size: 14px;
+
+    .stat-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
     }
   }
 }
@@ -400,6 +552,71 @@ onMounted(() => {
     .comment-actions {
       display: flex;
       gap: 15px;
+    }
+    
+    // 内联回复框样式
+    .inline-reply-box {
+      display: flex;
+      align-items: center;
+      margin-top: 10px;
+      padding: 10px;
+      background: #f5f7fa;
+      border-radius: 6px;
+      
+      .el-input {
+        flex: 1;
+      }
+    }
+    // 回复区域样式
+    .reply-section {
+      margin-top: 10px;
+      padding-left: 20px;
+      border-left: 2px solid #e4e7ed;
+      
+      .toggle-replies-btn {
+        margin-bottom: 10px;
+        font-size: 13px;
+      }
+      
+      .reply-list {
+        .reply-item {
+          background: #fafafa;
+          padding: 12px;
+          border-radius: 6px;
+          margin-bottom: 8px;
+          
+          .reply-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 6px;
+            
+            .user-name {
+              font-weight: 500;
+              font-size: 13px;
+              color: #409eff;
+            }
+            
+            .reply-time {
+              color: #999;
+              font-size: 11px;
+              margin-left: auto;
+            }
+          }
+          
+          .reply-content {
+            font-size: 13px;
+            line-height: 1.5;
+            color: #606266;
+            margin-bottom: 6px;
+          }
+          
+          .reply-actions {
+            display: flex;
+            gap: 10px;
+          }
+        }
+      }
     }
   }
 }

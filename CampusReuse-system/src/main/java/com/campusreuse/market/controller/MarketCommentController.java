@@ -106,10 +106,33 @@ public class MarketCommentController extends BaseController {
     /**
      * 删除评论
      */
-    @PreAuthorize("@ss.hasPermi('market:comment:remove')")
+    // @PreAuthorize("@ss.hasPermi('market:comment:remove')")
     @Log(title = "评论", businessType = BusinessType.DELETE)
     @DeleteMapping("/{commentIds}")
     public AjaxResult remove(@PathVariable Long[] commentIds) {
+        // 允许管理员或本人删除
+        boolean isAdmin = false;
+        try {
+            // 尝试检查是否有管理员权限，如果SecurityUtils不可用或抛异常，则视为非管理员
+            // 这里假设SecurityUtils可用，若未导入需补上
+            // 由于无法确保SecurityUtils已导入，我们使用 getLoginUser() 或其他方式
+            // 最好的方式是导入SecurityUtils
+            isAdmin = com.campusreuse.common.utils.SecurityUtils.hasPermi("market:comment:remove")
+                    || com.campusreuse.common.utils.SecurityUtils.isAdmin(getUserId());
+        } catch (Exception e) {
+            // 忽略
+        }
+
+        if (!isAdmin) {
+            for (Long id : commentIds) {
+                MarketComment comment = marketCommentService.selectMarketCommentById(id);
+                if (comment == null)
+                    continue;
+                if (!comment.getUserId().equals(getUserId())) {
+                    return error("无权删除他人评论");
+                }
+            }
+        }
         return toAjax(marketCommentService.deleteMarketCommentByIds(commentIds));
     }
 }
