@@ -111,6 +111,20 @@
         <el-descriptions-item label="联系方式">{{ viewForm.contactWay }}</el-descriptions-item>
         <el-descriptions-item label="交易地点" :span="2">{{ viewForm.location }}</el-descriptions-item>
         <el-descriptions-item label="商品描述" :span="2">{{ viewForm.goodsDesc }}</el-descriptions-item>
+        <el-descriptions-item label="商品图片" :span="2">
+          <div class="goods-images" v-if="viewForm.images && viewForm.images.length > 0">
+            <el-image
+              v-for="(img, index) in parseImages(viewForm.images)"
+              :key="index"
+              :src="img"
+              :preview-src-list="parseImages(viewForm.images)"
+              :initial-index="index"
+              fit="cover"
+              style="width: 100px; height: 100px; margin-right: 10px; border-radius: 4px;"
+            />
+          </div>
+          <span v-else style="color: #999;">暂无图片</span>
+        </el-descriptions-item>
         <el-descriptions-item label="商品状态">
           <el-tag v-if="viewForm.goodsStatus === '0'" type="success">在售</el-tag>
           <el-tag v-else-if="viewForm.goodsStatus === '1'" type="info">已售</el-tag>
@@ -262,6 +276,22 @@ function handleView(row) {
     viewForm.value = response.data
     title.value = "商品详情"
     viewOpen.value = true
+  })
+}
+
+/** 解析图片列表 */
+function parseImages(images) {
+  if (!images) return []
+  let imgList = []
+  if (Array.isArray(images)) {
+    imgList = images
+  } else if (typeof images === 'string') {
+    imgList = images.split(',').filter(img => img.trim())
+  }
+  // 添加服务器前缀
+  return imgList.map(img => {
+    if (img.startsWith('http')) return img
+    return import.meta.env.VITE_APP_BASE_API + img
   })
 }
 

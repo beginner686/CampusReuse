@@ -13,6 +13,19 @@ ruoyi:
   # 验证码类型 math 数字计算 char 字符验证
   captchaType: math
 
+# AI 豆包大模型配置
+ai:
+  doubao:
+    # API Key (建议通过环境变量配置)
+    api-key: 99ffb06b-ff6f-44bc-b376-c171b688851f
+    # 接口地址
+    endpoint: https://ark.cn-beijing.volces.com/api/v3/chat/completions
+    # 模型名称
+    model: ep-20260109112940-2s6v2
+
+
+
+
 # 开发环境配置
 server:
   # 服务器的HTTP端口，默认为8080

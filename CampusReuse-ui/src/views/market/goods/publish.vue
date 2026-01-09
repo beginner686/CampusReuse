@@ -10,6 +10,14 @@
       <el-form ref="goodsFormRef" :model="form" :rules="rules" label-width="100px">
         <el-form-item label="商品标题" prop="goodsTitle">
           <el-input v-model="form.goodsTitle" placeholder="请输入商品标题" maxlength="100" show-word-limit />
+          <div style="margin-top: 8px;">
+            <el-button type="success" size="small" @click="handleAIGenerate" :loading="aiGenerating">
+              🤖 AI 生成文案
+            </el-button>
+            <el-button type="warning" size="small" @click="handleAIEstimate" :loading="aiEstimating">
+              🤖 AI 帮我估价
+            </el-button>
+          </div>
         </el-form-item>
 
         <el-form-item label="商品分类" prop="categoryId">
@@ -94,12 +102,15 @@
 <script setup name="GoodsPublish">
 import { addGoods, updateGoods, getGoods } from "@/api/market/goods"
 import { getCategoryTree } from "@/api/market/category"
+import { generateAssist, estimatePrice } from "@/api/market/ai"
 
 const { proxy } = getCurrentInstance()
 const router = useRouter()
 const route = useRoute()
 
 const submitting = ref(false)
+const aiGenerating = ref(false)
+const aiEstimating = ref(false)
 const categoryTree = ref([])
 const isEdit = ref(false)
 const goodsId = ref(null)
@@ -232,6 +243,111 @@ function resetForm() {
 /** 保存草稿 */
 function saveDraft() {
   proxy.$modal.msgInfo("草稿功能开发中")
+}
+
+/** AI 生成文案 */
+function handleAIGenerate() {
+  if (!form.value.goodsTitle) {
+    proxy.$modal.msgWarning("请先输入商品标题")
+    return
+  }
+  
+  aiGenerating.value = true
+  
+  // 获取分类名称
+  let categoryName = "其他"
+  if (form.value.categoryId && categoryTree.value.length > 0) {
+    const findCategory = (list, id) => {
+      for (const item of list) {
+        if (item.categoryId === id) return item.categoryName
+        if (item.children) {
+          const found = findCategory(item.children, id)
+          if (found) return found
+        }
+      }
+      return null
+    }
+    categoryName = findCategory(categoryTree.value, form.value.categoryId) || "其他"
+  }
+  
+  generateAssist({
+    keyword: form.value.goodsTitle,
+    category: categoryName
+  }).then(response => {
+    const data = response.data
+    if (data) {
+      // 填充描述
+      if (data.description && !form.value.goodsDesc) {
+        form.value.goodsDesc = data.description
+      }
+      // 填充价格
+      if (data.priceRange && !form.value.price) {
+        const prices = data.priceRange.match(/\d+/g)
+        if (prices && prices.length > 0) {
+          form.value.price = parseFloat(prices[0])
+        }
+      }
+      proxy.$modal.msgSuccess("AI 文案生成成功")
+    }
+    aiGenerating.value = false
+  }).catch(() => {
+    aiGenerating.value = false
+  })
+}
+
+/** AI 帮我估价 */
+function handleAIEstimate() {
+  if (!form.value.goodsTitle) {
+    proxy.$modal.msgWarning("请先输入商品标题")
+    return
+  }
+  
+  aiEstimating.value = true
+  
+  // 获取分类名称
+  let categoryName = "其他"
+  if (form.value.categoryId && categoryTree.value.length > 0) {
+    const findCategory = (list, id) => {
+      for (const item of list) {
+        if (item.categoryId === id) return item.categoryName
+        if (item.children) {
+          const found = findCategory(item.children, id)
+          if (found) return found
+        }
+      }
+      return null
+    }
+    categoryName = findCategory(categoryTree.value, form.value.categoryId) || "其他"
+  }
+  
+  estimatePrice({
+    keyword: form.value.goodsTitle,
+    category: categoryName,
+    condition: "九成新"
+  }).then(response => {
+    const data = response.data
+    if (data) {
+      let message = "AI 估价结果："
+      if (data.priceRange) {
+        message += `建议价格 ${data.priceRange} 元`
+      }
+      if (data.reasoning) {
+        message += `\n理由：${data.reasoning}`
+      }
+      proxy.$modal.alert(message, "智能估价结果")
+      
+      // 如果还没填价格，自动填充
+      if (!form.value.price && data.priceRange) {
+        const prices = data.priceRange.match(/\d+/g)
+        if (prices && prices.length > 0) {
+          form.value.price = parseFloat(prices[0])
+        }
+      }
+    }
+    aiEstimating.value = false
+  }).catch(() => {
+    aiEstimating.value = false
+  })
 }
 
 onMounted(() => {

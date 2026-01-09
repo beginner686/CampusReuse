@@ -159,7 +159,9 @@
 <script setup name="GoodsMall">
 import { listMallGoods, addGoods } from "@/api/market/goods"
 import { getCategoryTree } from "@/api/market/category"
+import { generateAssist, estimatePrice } from "@/api/market/ai"
 import { View, StarFilled } from '@element-plus/icons-vue'
+import eventBus from '@/utils/eventBus'
 
 const { proxy } = getCurrentInstance()
 const router = useRouter()
@@ -174,6 +176,8 @@ const sortType = ref('default')
 // 发布商品相关
 const publishOpen = ref(false)
 const submitLoading = ref(false)
+const aiGenerating = ref(false)
+const aiEstimating = ref(false)
 const publishFormRef = ref(null)
 const publishForm = ref({
   goodsTitle: '',
@@ -370,9 +374,124 @@ function submitPublish() {
   })
 }
 
+/** AI 生成文案 */
+function handleAIGenerate() {
+  if (!publishForm.value.goodsTitle) {
+    proxy.$modal.msgWarning("请先输入商品名称")
+    return
+  }
+  
+  aiGenerating.value = true
+  
+  // 获取分类名称
+  let categoryName = "其他"
+  if (publishForm.value.categoryId && categoryTree.value.length > 0) {
+    const findCategory = (list, id) => {
+      for (const item of list) {
+        if (item.categoryId === id) return item.categoryName
+        if (item.children) {
+          const found = findCategory(item.children, id)
+          if (found) return found
+        }
+      }
+      return null
+    }
+    categoryName = findCategory(categoryTree.value, publishForm.value.categoryId) || "其他"
+  }
+  
+  generateAssist({
+    keyword: publishForm.value.goodsTitle,
+    category: categoryName
+  }).then(response => {
+    const data = response.data
+    if (data) {
+      // 填充描述
+      if (data.description && !publishForm.value.goodsDesc) {
+        publishForm.value.goodsDesc = data.description
+      }
+      // 填充价格
+      if (data.priceRange && !publishForm.value.price) {
+        const prices = data.priceRange.match(/\d+/g)
+        if (prices && prices.length > 0) {
+          publishForm.value.price = parseFloat(prices[0])
+        }
+      }
+      proxy.$modal.msgSuccess("AI 文案生成成功")
+    }
+    aiGenerating.value = false
+  }).catch(() => {
+    aiGenerating.value = false
+  })
+}
+
+/** AI 帮我估价 */
+function handleAIEstimate() {
+  if (!publishForm.value.goodsTitle) {
+    proxy.$modal.msgWarning("请先输入商品名称")
+    return
+  }
+  
+  aiEstimating.value = true
+  
+  // 获取分类名称
+  let categoryName = "其他"
+  if (publishForm.value.categoryId && categoryTree.value.length > 0) {
+    const findCategory = (list, id) => {
+      for (const item of list) {
+        if (item.categoryId === id) return item.categoryName
+        if (item.children) {
+          const found = findCategory(item.children, id)
+          if (found) return found
+        }
+      }
+      return null
+    }
+    categoryName = findCategory(categoryTree.value, publishForm.value.categoryId) || "其他"
+  }
+  
+  estimatePrice({
+    keyword: publishForm.value.goodsTitle,
+    category: categoryName,
+    condition: "九成新"
+  }).then(response => {
+    const data = response.data
+    if (data) {
+      let message = "AI 估价结果："
+      if (data.priceRange) {
+        message += `建议价格 ${data.priceRange} 元`
+      }
+      if (data.reasoning) {
+        message += `\n理由：${data.reasoning}`
+      }
+      proxy.$modal.alert(message, "智能估价结果")
+      
+      // 如果还没填价格，自动填充
+      if (!publishForm.value.price && data.priceRange) {
+        const prices = data.priceRange.match(/\d+/g)
+        if (prices && prices.length > 0) {
+          publishForm.value.price = parseFloat(prices[0])
+        }
+      }
+    }
+    aiEstimating.value = false
+  }).catch(() => {
+    aiEstimating.value = false
+  })
+}
+
 onMounted(() => {
   getList()
   getCategoryData()
+  
+  // 监听悬浮球事件
+  eventBus.on('ai-generate', handleAIGenerate)
+  eventBus.on('ai-estimate', handleAIEstimate)
+})
+
+onUnmounted(() => {
+  // 移除事件监听
+  eventBus.off('ai-generate', handleAIGenerate)
+  eventBus.off('ai-estimate', handleAIEstimate)
 })
 </script>
 

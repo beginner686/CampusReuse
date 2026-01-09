@@ -10,6 +10,16 @@
       <app-main />
       <settings ref="settingRef" />
     </div>
+    
+    <!-- AI 悬浮球 -->
+    <FloatingAIButton 
+      v-if="showFloatingAI"
+      :icon-url="aiIconUrl"
+      :is-admin="isAdmin"
+      @generate="handleAIGenerate"
+      @estimate="handleAIEstimate"
+      @audit="handleAIAudit"
+    />
   </div>
 </template>
 
@@ -17,16 +27,65 @@
 import { useWindowSize } from '@vueuse/core'
 import Sidebar from './components/Sidebar/index.vue'
 import { AppMain, Navbar, Settings, TagsView } from './components'
+import FloatingAIButton from '@/components/FloatingAIButton/index.vue'
 import useAppStore from '@/store/modules/app'
 import useSettingsStore from '@/store/modules/settings'
+import useUserStore from '@/store/modules/user'
+import eventBus from '@/utils/eventBus'
+
+const route = useRoute()
+const { proxy } = getCurrentInstance()
+
+// AI 悬浮球图标 - 使用静态资源路径
+const aiIconUrl = '/src/assets/images/ai-robot.png'
 
 const settingsStore = useSettingsStore()
+const userStore = useUserStore()
 const theme = computed(() => settingsStore.theme)
 const sideTheme = computed(() => settingsStore.sideTheme)
 const sidebar = computed(() => useAppStore().sidebar)
 const device = computed(() => useAppStore().device)
 const needTagsView = computed(() => settingsStore.tagsView)
 const fixedHeader = computed(() => settingsStore.fixedHeader)
+
+// 判断是否为管理员
+const isAdmin = computed(() => {
+  const roles = userStore.roles || []
+  return roles.includes('admin')
+})
+
+// 需要显示悬浮球的路由路径
+const aiRoutes = [
+  '/market/goods',
+  '/market/order',
+  '/market/comment',
+  '/market/want',
+  '/market/notice',
+  '/market/category',
+  '/market/demandManage',
+  '/mall/goods',
+  '/mall/want',
+  '/demand/demand-list'
+]
+
+// 是否显示悬浮球
+const showFloatingAI = computed(() => {
+  const currentPath = route.path
+  return aiRoutes.some(path => currentPath.startsWith(path))
+})
+
+// AI 功能处理 - 通过事件总线通知页面组件
+function handleAIGenerate() {
+  eventBus.emit('ai-generate')
+}
+
+function handleAIEstimate() {
+  eventBus.emit('ai-estimate')
+}
+
+function handleAIAudit() {
+  eventBus.emit('ai-audit')
+}
 
 const classObj = computed(() => ({
   hideSidebar: !sidebar.value.opened,
