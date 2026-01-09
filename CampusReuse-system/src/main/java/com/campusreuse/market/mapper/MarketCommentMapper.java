@@ -73,4 +73,20 @@ public interface MarketCommentMapper {
      * @return 评论集合
      */
     public List<MarketComment> selectCommentsByDemandId(Long demandId);
+
+    /**
+     * 查询主评论列表（parent_id = 0），带回复数量统计
+     * 
+     * @param marketComment 查询条件
+     * @return 主评论集合
+     */
+    public List<MarketComment> selectMainCommentList(MarketComment marketComment);
+
+    /**
+     * 根据父评论ID查询子回复列表
+     * 
+     * @param parentId 父评论ID
+     * @return 子回复集合
+     */
+    public List<MarketComment> selectReplyListByParentId(Long parentId);
 }

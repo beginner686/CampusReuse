@@ -203,30 +203,6 @@ public class MarketOrderServiceImpl implements IMarketOrderService {
     }
 
     /**
-     * 取消订单
-     * 
-     * @param orderId      订单ID
-     * @param cancelReason 取消原因
-     * @return 结果
-     */
-    @Override
-    @Transactional
-    public int cancelOrder(Long orderId, String cancelReason) {
-        MarketOrder order = marketOrderMapper.selectMarketOrderById(orderId);
-        if (order == null || !"0".equals(order.getOrderStatus())) {
-            return 0;
-        }
-
-        MarketOrder updateOrder = new MarketOrder();
-        updateOrder.setOrderId(orderId);
-        updateOrder.setOrderStatus("4"); // 已取消
-        updateOrder.setCancelReason(cancelReason);
-        updateOrder.setUpdateTime(DateUtils.getNowDate());
-
-        return marketOrderMapper.updateMarketOrder(updateOrder);
-    }
-
-    /**
      * 发货
      * 
      * @param orderId 订单ID
@@ -251,6 +227,9 @@ public class MarketOrderServiceImpl implements IMarketOrderService {
         return rows;
     }
 
+    @Autowired
+    private org.springframework.context.ApplicationEventPublisher eventPublisher;
+
     /**
      * 确认收货
      * 
@@ -271,8 +250,52 @@ public class MarketOrderServiceImpl implements IMarketOrderService {
             if (order != null) {
                 marketMessageService.sendNotification(order.getSellerId(), "订单已收货", "买家已确认收货，交易完成。", "0", orderId,
                         order.getBuyerId());
+
+                // 触发信用分变动：买家+2, 卖家+2
+                eventPublisher.publishEvent(new com.campusreuse.system.event.CreditEvent(this, order.getBuyerId(),
+                        "ORDER_COMPLETE", orderId, 2, "完成交易-买家奖励"));
+                eventPublisher.publishEvent(new com.campusreuse.system.event.CreditEvent(this, order.getSellerId(),
+                        "ORDER_COMPLETE", orderId, 2, "完成交易-卖家奖励"));
             }
         }
+        return rows;
+    }
+
+    /**
+     * 取消订单 (卖家取消已支付订单 -5)
+     */
+    @Override
+    @Transactional
+    public int cancelOrder(Long orderId, String cancelReason) {
+        MarketOrder order = marketOrderMapper.selectMarketOrderById(orderId);
+        // 如果是已支付(1) 或 待发货(1) 状态下取消，且是卖家取消（通常cancel接口需校验操作人身份，此处简便处理）
+        boolean isPaid = "1".equals(order.getPayStatus()) || "2".equals(order.getOrderStatus())
+                || "1".equals(order.getOrderStatus());
+
+        if (order == null || ("3".equals(order.getOrderStatus()) || "4".equals(order.getOrderStatus()))) {
+            // 已完成或已取消不可再取消
+            return 0;
+        }
+
+        MarketOrder updateOrder = new MarketOrder();
+        updateOrder.setOrderId(orderId);
+        updateOrder.setOrderStatus("4"); // 已取消
+        updateOrder.setCancelReason(cancelReason);
+        updateOrder.setUpdateTime(DateUtils.getNowDate());
+
+        int rows = marketOrderMapper.updateMarketOrder(updateOrder);
+
+        if (rows > 0 && isPaid) {
+            // 简单判定：如果是支付后取消，扣减卖家信用分
+            // 实际应该校验是谁取消的。这里假设 cancelOrder 上下文是当前用户
+            // 若当前用户是 seller -> 扣分
+            Long currentUserId = com.campusreuse.common.utils.SecurityUtils.getUserId();
+            if (currentUserId.equals(order.getSellerId())) {
+                eventPublisher.publishEvent(new com.campusreuse.system.event.CreditEvent(this, order.getSellerId(),
+                        "VIOLATION_CANCEL", orderId, -5, "违规取消订单"));
+            }
+        }
+
         return rows;
     }
 

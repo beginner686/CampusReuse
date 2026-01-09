@@ -10,6 +10,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="demandId"        column="demand_id"         />
         <result property="userId"          column="user_id"           />
         <result property="parentId"        column="parent_id"          />
+        <result property="replyUserId"     column="reply_user_id"      />
         <result property="content"          column="content"           />
         <result property="rating"          column="rating"            />
         <result property="images"           column="images"            />
@@ -24,19 +25,35 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="userAvatar"      column="user_avatar"       />
         <result property="goodsTitle"       column="goods_title"       />
         <result property="demandTitle"      column="demand_title"      />
+        <result property="replyUserNickName" column="reply_user_nick_name" />
+        <result property="replyCount"       column="reply_count"       />
+        <result property="auditUserId"      column="audit_user_id"     />
+        <result property="auditTime"        column="audit_time"        />
+        <result property="auditRemark"      column="audit_remark"      />
+        <result property="hitWords"         column="hit_words"         />
+        <result property="auditUserName"    column="audit_user_name"   />
+        <result property="sellerNickName"   column="seller_nick_name"  />
     </resultMap>
 
     <sql id="selectMarketCommentVo">
-        select c.comment_id, c.goods_id, c.demand_id, c.user_id, c.parent_id, c.content, c.rating, c.images,
+        select c.comment_id, c.goods_id, c.demand_id, c.user_id, c.parent_id, c.reply_user_id, c.content, c.rating, c.images,
                c.like_count, c.status, c.del_flag, c.create_by, c.create_time, c.update_by, c.update_time,
+               c.audit_user_id, c.audit_time, c.audit_remark, c.hit_words,
                u.nick_name as user_nick_name,
                u.avatar as user_avatar,
                g.goods_title,
-               d.title as demand_title
+               d.title as demand_title,
+               ru.nick_name as reply_user_nick_name,
+               au.nick_name as audit_user_name,
+               COALESCE(seller.nick_name, do.nick_name) as seller_nick_name
         from market_comment c
         left join sys_user u on c.user_id = u.user_id
         left join market_goods g on c.goods_id = g.goods_id
+        left join sys_user seller on g.seller_id = seller.user_id
         left join market_demand d on c.demand_id = d.demand_id
+        left join sys_user do on d.user_id = do.user_id
+        left join sys_user ru on c.reply_user_id = ru.user_id
+        left join sys_user au on c.audit_user_id = au.user_id
     </sql>
 
     <select id="selectMarketCommentList" parameterType="MarketComment" resultMap="MarketCommentResult">
@@ -50,6 +67,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="status != null and status != ''"> and c.status = #{status}</if>
             <if test="commentType == 'goods'"> and (c.goods_id is not null and c.goods_id != 0)</if>
             <if test="commentType == 'demand'"> and (c.demand_id is not null and c.demand_id != 0)</if>
+            <!-- 新增：查询我收到的评价（即查询我发布的商品下的评论） -->
+            <if test="params.sellerId != null">
+                and g.create_by = #{params.sellerId}
+            </if>
+            <!-- 新增：仅查询评价（评分大于0且是顶级评论），过滤掉普通留言和回复 -->
+            <if test="params.onlyReview != null and params.onlyReview">
+                and c.rating > 0 and (c.parent_id is null or c.parent_id = 0)
+            </if>
         </where>
         order by c.create_time desc
     </select>
@@ -116,6 +141,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="status != null">status = #{status},</if>
             <if test="updateBy != null">update_by = #{updateBy},</if>
             <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="auditUserId != null">audit_user_id = #{auditUserId},</if>
+            <if test="auditTime != null">audit_time = #{auditTime},</if>
+            <if test="auditRemark != null">audit_remark = #{auditRemark},</if>
+            <if test="hitWords != null">hit_words = #{hitWords},</if>
         </trim>
         where comment_id = #{commentId}
     </update>
@@ -130,5 +159,48 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             #{commentId}
         </foreach>
     </delete>
+
+    <!-- 查询主评论列表（parent_id = 0），带回复数量统计 -->
+    <select id="selectMainCommentList" parameterType="MarketComment" resultMap="MarketCommentResult">
+        select c.comment_id, c.goods_id, c.demand_id, c.user_id, c.parent_id, c.reply_user_id, c.content, c.rating, c.images,
+               c.like_count, c.status, c.del_flag, c.create_by, c.create_time, c.update_by, c.update_time,
+               u.nick_name as user_nick_name,
+               u.avatar as user_avatar,
+               g.goods_title,
+               d.title as demand_title,
+               (select count(*) from market_comment r where r.parent_id = c.comment_id and r.del_flag = '0') as reply_count
+        from market_comment c
+        left join sys_user u on c.user_id = u.user_id
+        left join market_goods g on c.goods_id = g.goods_id
+        left join market_demand d on c.demand_id = d.demand_id
+        <where>
+            c.del_flag = '0' and (c.parent_id = 0 or c.parent_id is null)
+            <if test="goodsId != null "> and c.goods_id = #{goodsId}</if>
+            <if test="demandId != null "> and c.demand_id = #{demandId}</if>
+            <if test="userId != null "> and c.user_id = #{userId}</if>
+            <if test="status != null and status != ''"> and c.status = #{status}</if>
+            <if test="commentType == 'goods'"> and (c.goods_id is not null and c.goods_id != 0)</if>
+            <if test="commentType == 'demand'"> and (c.demand_id is not null and c.demand_id != 0)</if>
+        </where>
+        order by c.create_time desc
+    </select>
+
+    <!-- 根据父评论ID查询子回复列表 -->
+    <select id="selectReplyListByParentId" parameterType="Long" resultMap="MarketCommentResult">
+        select c.comment_id, c.goods_id, c.demand_id, c.user_id, c.parent_id, c.reply_user_id, c.content, c.rating, c.images,
+               c.like_count, c.status, c.del_flag, c.create_by, c.create_time, c.update_by, c.update_time,
+               u.nick_name as user_nick_name,
+               u.avatar as user_avatar,
+               g.goods_title,
+               d.title as demand_title,
+               ru.nick_name as reply_user_nick_name
+        from market_comment c
+        left join sys_user u on c.user_id = u.user_id
+        left join market_goods g on c.goods_id = g.goods_id
+        left join market_demand d on c.demand_id = d.demand_id
+        left join sys_user ru on c.reply_user_id = ru.user_id
+        where c.parent_id = #{parentId} and c.del_flag = '0'
+        order by c.create_time asc
+    </select>
 </mapper>
 

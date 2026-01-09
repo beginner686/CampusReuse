@@ -9,6 +9,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="orderNo"          column="order_no"          />
         <result property="buyerId"          column="buyer_id"          />
         <result property="sellerId"         column="seller_id"         />
+        <result property="tradeType"        column="trade_type"        />
         <result property="goodsId"          column="goods_id"          />
         <result property="goodsTitle"       column="goods_title"       />
         <result property="goodsImage"       column="goods_image"       />
@@ -21,7 +22,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="payWay"           column="pay_way"           />
         <result property="receiverName"     column="receiver_name"     />
         <result property="receiverPhone"    column="receiver_phone"    />
-        <result property="receiverAddress"   column="receiver_address"  />
+        <result property="receiverAddress"  column="receiver_address"  />
+        <result property="meetLocation"     column="meet_location"     />
         <result property="shipTime"         column="ship_time"         />
         <result property="receiveTime"      column="receive_time"       />
         <result property="cancelReason"      column="cancel_reason"     />
@@ -33,20 +35,14 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="updateTime"       column="update_time"        />
         <result property="remark"           column="remark"            />
         <result property="buyerNickName"    column="buyer_nick_name"   />
-        <result property="sellerNickName"    column="seller_nick_name"  />
+        <result property="sellerNickName"   column="seller_nick_name"  />
+        <result property="buyerAvatar"      column="buyer_avatar"      />
+        <result property="sellerAvatar"     column="seller_avatar"     />
+        <result property="isCommented"      column="is_commented"      />
     </resultMap>
 
     <sql id="selectMarketOrderVo">
-        select o.order_id, o.order_no, o.buyer_id, o.seller_id, o.goods_id, o.goods_title, o.goods_image,
-               o.price, o.quantity, o.total_amount, o.order_status, o.pay_status, o.pay_time, o.pay_way,
-               o.receiver_name, o.receiver_phone, o.receiver_address, o.ship_time, o.receive_time,
-               o.cancel_reason, o.refund_reason, o.del_flag, o.create_by, o.create_time, o.update_by, 
-               o.update_time, o.remark,
-               bu.nick_name as buyer_nick_name,
-               su.nick_name as seller_nick_name
-        from market_order o
-        left join sys_user bu on o.buyer_id = bu.user_id
-        left join sys_user su on o.seller_id = su.user_id
+        select o.order_id, o.order_no, o.buyer_id, o.seller_id, o.trade_type, o.goods_id, o.goods_title, o.goods_image, o.price, o.quantity, o.total_amount, o.order_status, o.pay_status, o.pay_time, o.pay_way, o.receiver_name, o.receiver_phone, o.receiver_address, o.meet_location, o.ship_time, o.receive_time, o.cancel_reason, o.refund_reason, o.del_flag, o.create_by, o.create_time, o.update_by, o.update_time, o.remark, o.is_commented, bu.nick_name as buyer_nick_name, bu.avatar as buyer_avatar, su.nick_name as seller_nick_name, su.avatar as seller_avatar from market_order o left join sys_user bu on o.buyer_id = bu.user_id left join sys_user su on o.seller_id = su.user_id
     </sql>
 
     <select id="selectMarketOrderList" parameterType="MarketOrder" resultMap="MarketOrderResult">
@@ -68,6 +64,10 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             </if>
             <if test="params.endTime != null and params.endTime != ''">
                 and o.create_time &lt;= #{params.endTime}
+            </if>
+            <!-- 新增：查询售后/退款订单 (状态为 5=退款中, 6=已退款) -->
+            <if test="params.isRefundQuery != null and params.isRefundQuery">
+                and o.order_status in ('5', '6')
             </if>
         </where>
         order by o.create_time desc
@@ -162,6 +162,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="updateBy != null">update_by = #{updateBy},</if>
             <if test="updateTime != null">update_time = #{updateTime},</if>
             <if test="remark != null">remark = #{remark},</if>
+            <if test="isCommented != null">is_commented = #{isCommented},</if>
         </trim>
         where order_id = #{orderId}
     </update>

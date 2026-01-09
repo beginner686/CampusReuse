@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campusreuse.market.mapper.MarketSensitiveWordMapper">
+    
+    <resultMap type="MarketSensitiveWord" id="MarketSensitiveWordResult">
+        <result property="wordId"      column="word_id"      />
+        <result property="word"        column="word"         />
+        <result property="wordType"    column="word_type"    />
+        <result property="replaceChar" column="replace_char" />
+        <result property="isEnabled"   column="is_enabled"   />
+        <result property="createBy"    column="create_by"    />
+        <result property="createTime"  column="create_time"  />
+        <result property="updateBy"    column="update_by"    />
+        <result property="updateTime"  column="update_time"  />
+        <result property="remark"      column="remark"       />
+    </resultMap>
+
+    <sql id="selectMarketSensitiveWordVo">
+        select word_id, word, word_type, replace_char, is_enabled, create_by, create_time, update_by, update_time, remark 
+        from market_sensitive_word
+    </sql>
+
+    <select id="selectMarketSensitiveWordList" parameterType="MarketSensitiveWord" resultMap="MarketSensitiveWordResult">
+        <include refid="selectMarketSensitiveWordVo"/>
+        <where>
+            <if test="word != null and word != ''"> and word like concat('%', #{word}, '%')</if>
+            <if test="wordType != null and wordType != ''"> and word_type = #{wordType}</if>
+            <if test="isEnabled != null and isEnabled != ''"> and is_enabled = #{isEnabled}</if>
+        </where>
+        order by create_time desc
+    </select>
+    
+    <select id="selectMarketSensitiveWordById" parameterType="Long" resultMap="MarketSensitiveWordResult">
+        <include refid="selectMarketSensitiveWordVo"/>
+        where word_id = #{wordId}
+    </select>
+
+    <select id="selectAllEnabledWords" resultMap="MarketSensitiveWordResult">
+        <include refid="selectMarketSensitiveWordVo"/>
+        where is_enabled = '0'
+    </select>
+        
+    <insert id="insertMarketSensitiveWord" parameterType="MarketSensitiveWord" useGeneratedKeys="true" keyProperty="wordId">
+        insert into market_sensitive_word
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="word != null and word != ''">word,</if>
+            <if test="wordType != null">word_type,</if>
+            <if test="replaceChar != null">replace_char,</if>
+            <if test="isEnabled != null">is_enabled,</if>
+            <if test="createBy != null">create_by,</if>
+            <if test="createTime != null">create_time,</if>
+            <if test="updateBy != null">update_by,</if>
+            <if test="updateTime != null">update_time,</if>
+            <if test="remark != null">remark,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="word != null and word != ''">#{word},</if>
+            <if test="wordType != null">#{wordType},</if>
+            <if test="replaceChar != null">#{replaceChar},</if>
+            <if test="isEnabled != null">#{isEnabled},</if>
+            <if test="createBy != null">#{createBy},</if>
+            <if test="createTime != null">#{createTime},</if>
+            <if test="updateBy != null">#{updateBy},</if>
+            <if test="updateTime != null">#{updateTime},</if>
+            <if test="remark != null">#{remark},</if>
+         </trim>
+    </insert>
+
+    <update id="updateMarketSensitiveWord" parameterType="MarketSensitiveWord">
+        update market_sensitive_word
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="word != null and word != ''">word = #{word},</if>
+            <if test="wordType != null">word_type = #{wordType},</if>
+            <if test="replaceChar != null">replace_char = #{replaceChar},</if>
+            <if test="isEnabled != null">is_enabled = #{isEnabled},</if>
+            <if test="updateBy != null">update_by = #{updateBy},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="remark != null">remark = #{remark},</if>
+        </trim>
+        where word_id = #{wordId}
+    </update>
+
+    <delete id="deleteMarketSensitiveWordById" parameterType="Long">
+        delete from market_sensitive_word where word_id = #{wordId}
+    </delete>
+
+    <delete id="deleteMarketSensitiveWordByIds" parameterType="String">
+        delete from market_sensitive_word where word_id in 
+        <foreach item="wordId" collection="array" open="(" separator="," close=")">
+            #{wordId}
+        </foreach>
+    </delete>
+</mapper>

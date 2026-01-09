@@ -160,10 +160,142 @@
 
 <script setup name="Notice">
 import { listNotice, getNotice, delNotice, addNotice, updateNotice } from "@/api/system/notice"
+import { sendMsg, getContactList, getChatHistory } from "@/api/system/chat"
+import { ref, reactive, toRefs, getCurrentInstance, computed, nextTick, onMounted, onUnmounted } from 'vue'
+import useUserStore from '@/store/modules/user'
+import bus from '@/utils/eventBus'
 
 const { proxy } = getCurrentInstance()
 const { sys_notice_status, sys_notice_type } = proxy.useDict("sys_notice_status", "sys_notice_type")
+const userStore = useUserStore()
 
+// --- Tab & Chat Logic Start ---
+const activeTab = ref('notice')
+const unreadCount = computed(() => {
+   // 计算所有联系人的未读数之和
+   if (!chatContactList.value) return 0
+   return chatContactList.value.reduce((sum, c) => sum + (c.unreadCount || 0), 0)
+})
+
+// Chat Data
+const contactSearch = ref('')
+const currentChatUser = ref(null)
+const inputMessage = ref('')
+const messageScrollRef = ref(null)
+const myAvatar = computed(() => userStore.avatar || "https://cube.elemecdn.com/0/88/03b0d39583f48206768a7534e55bcpng.png")
+
+// Real Data
+const chatContactList = ref([])
+const chatMessageList = ref([])
+
+const filteredContacts = computed(() => {
+   if (!contactSearch.value) return chatContactList.value
+   return chatContactList.value.filter(c => (c.senderNickName && c.senderNickName.includes(contactSearch.value)))
+})
+
+// 初始化加载联系人
+function initContacts() {
+   getContactList().then(res => {
+      // 这里的 res.data 是 SysChatMsg 对象列表，其中 sender_id 是对方ID
+      chatContactList.value = res.data.map(item => ({
+         id: item.senderId, // 对方ID (Mapper里做了处理)
+         nickname: item.senderNickName || '未知用户',
+         avatar: item.senderAvatar || 'https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png',
+         lastMsg: item.msgType === 'image' ? '[图片]' : item.content,
+         lastTime: item.createTime, // 这里可以格式化时间
+         unreadCount: item.unreadCount || 0
+      }))
+   })
+}
+
+function handleContactSelect(contact) {
+   currentChatUser.value = contact
+   // 选中后清空未读
+   contact.unreadCount = 0
+   
+   // 加载历史记录
+   getChatHistory(contact.id).then(res => {
+      chatMessageList.value = res.data.map(item => ({
+         // 判断 senderId 是否等于当前用户ID
+         isMe: item.senderId === userStore.id,
+         content: item.content,
+         time: item.createTime // 简单处理
+      }))
+      scrollToBottom()
+   })
+}
+
+function handleSend() {
+   const text = inputMessage.value.trim()
+   if (!text || !currentChatUser.value) return
+   
+   const msgData = {
+      receiverId: currentChatUser.value.id,
+      content: text,
+      msgType: 'text'
+   }
+
+   sendMsg(msgData).then(res => {
+       // 发送成功后，手动推入列表
+       chatMessageList.value.push({
+          isMe: true,
+          content: text,
+          time: new Date().toLocaleString()
+       })
+       inputMessage.value = ''
+       scrollToBottom()
+       
+       // 更新联系人列表的“最新消息”
+       const contact = chatContactList.value.find(c => c.id === currentChatUser.value.id)
+       if(contact) {
+          contact.lastMsg = text
+          contact.lastTime = '刚刚'
+       }
+   })
+}
+
+function scrollToBottom() {
+   nextTick(() => {
+      if (messageScrollRef.value) {
+         messageScrollRef.value.scrollTop = messageScrollRef.value.scrollHeight
+      }
+   })
+}
+
+// 监听 WebSocket 消息
+function handleSocketMessage(payload) {
+   // payload 结构: { type: 'CHAT_MSG', payload: SysChatMsg }
+   if (payload.type === 'CHAT_MSG') {
+      const msg = payload.payload
+      const senderId = msg.senderId
+      
+      // 1. 如果当前正在和这个人聊天，直接上屏
+      if (currentChatUser.value && currentChatUser.value.id === senderId) {
+         chatMessageList.value.push({
+            isMe: false,
+            content: msg.content,
+            time: msg.createTime
+         })
+         scrollToBottom()
+      }
+      
+      // 2. 更新/新增联系人列表
+      let contact = chatContactList.value.find(c => c.id === senderId)
+      if (contact) {
+         contact.lastMsg = msg.content
+         contact.lastTime = msg.createTime
+         if (!currentChatUser.value || currentChatUser.value.id !== senderId) {
+            contact.unreadCount = (contact.unreadCount || 0) + 1
+         }
+      } else {
+         // 新联系人，重新刷新列表或者手动 push
+         initContacts() 
+      }
+   }
+}
+// --- Tab & Chat Logic End ---
+
+// --- Existing Notice Logic ---
 const noticeList = ref([])
 const open = ref(false)
 const loading = ref(true)
@@ -288,5 +420,13 @@ function handleDelete(row) {
   }).catch(() => {})
 }
 
-getList()
+onMounted(() => {
+   getList()
+   initContacts()
+   bus.on('socket-message', handleSocketMessage)
+})
+
+onUnmounted(() => {
+   bus.off('socket-message', handleSocketMessage)
+})
 </script>

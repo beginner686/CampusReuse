@@ -44,6 +44,25 @@ public class MarketCommentController extends BaseController {
     }
 
     /**
+     * 查询主评论列表（管理端使用，支持展开子回复）
+     */
+    @GetMapping("/listMain")
+    public TableDataInfo listMain(MarketComment marketComment) {
+        startPage();
+        List<MarketComment> list = marketCommentService.selectMainCommentList(marketComment);
+        return getDataTable(list);
+    }
+
+    /**
+     * 查询子回复列表（根据父评论ID）
+     */
+    @GetMapping("/listReply/{parentId}")
+    public AjaxResult listReply(@PathVariable("parentId") Long parentId) {
+        List<MarketComment> list = marketCommentService.selectReplyListByParentId(parentId);
+        return success(list);
+    }
+
+    /**
      * 导出评论列表
      */
     @PreAuthorize("@ss.hasPermi('market:comment:export')")
@@ -83,13 +102,19 @@ public class MarketCommentController extends BaseController {
 
     /**
      * 新增评论
+     * 敏感词检测：命中敏感词直接拦截，返回错误提示
      */
     @Log(title = "评论", businessType = BusinessType.INSERT)
     @PostMapping
     public AjaxResult add(@RequestBody MarketComment marketComment) {
         marketComment.setUserId(getUserId());
         marketComment.setCreateBy(getUsername());
-        return toAjax(marketCommentService.insertMarketComment(marketComment));
+        int result = marketCommentService.insertMarketComment(marketComment);
+        if (result == -1) {
+            // 敏感词拦截
+            return error("评论内容包含敏感词，请修改后重新发布");
+        }
+        return toAjax(result);
     }
 
     /**

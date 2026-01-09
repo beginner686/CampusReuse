@@ -100,6 +100,14 @@ export function updateUserPwd(oldPassword, newPassword) {
   })
 }
 
+// 获取信用分日志
+export function getCreditLogs() {
+  return request({
+    url: '/system/user/profile/creditLogs',
+    method: 'get'
+  })
+}
+
 // 用户头像上传
 export function uploadAvatar(data) {
   return request({

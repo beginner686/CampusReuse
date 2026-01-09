@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campusreuse.system.mapper.SysCreditLogMapper">
+    
+    <resultMap type="SysCreditLog" id="SysCreditLogResult">
+        <result property="logId"    column="log_id"    />
+        <result property="userId"    column="user_id"    />
+        <result property="type"    column="type"    />
+        <result property="scoreChange"    column="score_change"    />
+        <result property="reason"    column="reason"    />
+        <result property="refId"    column="ref_id"    />
+        <result property="createTime"    column="create_time"    />
+    </resultMap>
+
+    <sql id="selectSysCreditLogVo">
+        select log_id, user_id, type, score_change, reason, ref_id, create_time from sys_credit_log
+    </sql>
+
+    <select id="selectSysCreditLogList" parameterType="SysCreditLog" resultMap="SysCreditLogResult">
+        <include refid="selectSysCreditLogVo"/>
+        <where>  
+            <if test="userId != null "> and user_id = #{userId}</if>
+            <if test="type != null  and type != ''"> and type = #{type}</if>
+        </where>
+        order by create_time desc
+    </select>
+    
+    <select id="selectSysCreditLogByLogId" parameterType="Long" resultMap="SysCreditLogResult">
+        <include refid="selectSysCreditLogVo"/>
+        where log_id = #{logId}
+    </select>
+        
+    <insert id="insertSysCreditLog" parameterType="SysCreditLog" useGeneratedKeys="true" keyProperty="logId">
+        insert into sys_credit_log
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="userId != null">user_id,</if>
+            <if test="type != null">type,</if>
+            <if test="scoreChange != null">score_change,</if>
+            <if test="reason != null">reason,</if>
+            <if test="refId != null">ref_id,</if>
+            <if test="createTime != null">create_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="userId != null">#{userId},</if>
+            <if test="type != null">#{type},</if>
+            <if test="scoreChange != null">#{scoreChange},</if>
+            <if test="reason != null">#{reason},</if>
+            <if test="refId != null">#{refId},</if>
+            <if test="createTime != null">#{createTime},</if>
+         </trim>
+    </insert>
+</mapper>

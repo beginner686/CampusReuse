@@ -14,8 +14,7 @@ import com.campusreuse.common.core.domain.BaseEntity;
  * @author ruoyi
  * @date 2025-01-01
  */
-public class MarketOrder extends BaseEntity
-{
+public class MarketOrder extends BaseEntity {
     private static final long serialVersionUID = 1L;
 
     /** 订单ID */
@@ -110,277 +109,283 @@ public class MarketOrder extends BaseEntity
     /** 卖家昵称（查询字段） */
     private String sellerNickName;
 
-    public void setOrderId(Long orderId) 
-    {
+    /** 买家头像（查询字段） */
+    private String buyerAvatar;
+
+    /** 卖家头像（查询字段） */
+    private String sellerAvatar;
+
+    public void setBuyerAvatar(String buyerAvatar) {
+        this.buyerAvatar = buyerAvatar;
+    }
+
+    public String getBuyerAvatar() {
+        return buyerAvatar;
+    }
+
+    public void setSellerAvatar(String sellerAvatar) {
+        this.sellerAvatar = sellerAvatar;
+    }
+
+    public String getSellerAvatar() {
+        return sellerAvatar;
+    }
+
+    /** 交易方式（0=快递,1=自提/面交） */
+    private String tradeType;
+
+    /** 约定见面地点 */
+    private String meetLocation;
+
+    public void setTradeType(String tradeType) {
+        this.tradeType = tradeType;
+    }
+
+    /** 是否已评价（0=否,1=是） */
+    private String isCommented;
+
+    public void setIsCommented(String isCommented) {
+        this.isCommented = isCommented;
+    }
+
+    public String getIsCommented() {
+        return isCommented;
+    }
+
+    public String getTradeType() {
+        return tradeType;
+    }
+
+    public void setMeetLocation(String meetLocation) {
+        this.meetLocation = meetLocation;
+    }
+
+    public String getMeetLocation() {
+        return meetLocation;
+    }
+
+    public void setOrderId(Long orderId) {
         this.orderId = orderId;
     }
 
-    public Long getOrderId() 
-    {
+    public Long getOrderId() {
         return orderId;
     }
 
-    public void setOrderNo(String orderNo) 
-    {
+    public void setOrderNo(String orderNo) {
         this.orderNo = orderNo;
     }
 
-    public String getOrderNo() 
-    {
+    public String getOrderNo() {
         return orderNo;
     }
 
-    public void setBuyerId(Long buyerId) 
-    {
+    public void setBuyerId(Long buyerId) {
         this.buyerId = buyerId;
     }
 
-    public Long getBuyerId() 
-    {
+    public Long getBuyerId() {
         return buyerId;
     }
 
-    public void setSellerId(Long sellerId) 
-    {
+    public void setSellerId(Long sellerId) {
         this.sellerId = sellerId;
     }
 
-    public Long getSellerId() 
-    {
+    public Long getSellerId() {
         return sellerId;
     }
 
-    public void setGoodsId(Long goodsId) 
-    {
+    public void setGoodsId(Long goodsId) {
         this.goodsId = goodsId;
     }
 
-    public Long getGoodsId() 
-    {
+    public Long getGoodsId() {
         return goodsId;
     }
 
-    public void setGoodsTitle(String goodsTitle) 
-    {
+    public void setGoodsTitle(String goodsTitle) {
         this.goodsTitle = goodsTitle;
     }
 
-    public String getGoodsTitle() 
-    {
+    public String getGoodsTitle() {
         return goodsTitle;
     }
 
-    public void setGoodsImage(String goodsImage) 
-    {
+    public void setGoodsImage(String goodsImage) {
         this.goodsImage = goodsImage;
     }
 
-    public String getGoodsImage() 
-    {
+    public String getGoodsImage() {
         return goodsImage;
     }
 
-    public void setPrice(BigDecimal price) 
-    {
+    public void setPrice(BigDecimal price) {
         this.price = price;
     }
 
-    public BigDecimal getPrice() 
-    {
+    public BigDecimal getPrice() {
         return price;
     }
 
-    public void setQuantity(Integer quantity) 
-    {
+    public void setQuantity(Integer quantity) {
         this.quantity = quantity;
     }
 
-    public Integer getQuantity() 
-    {
+    public Integer getQuantity() {
         return quantity;
     }
 
-    public void setTotalAmount(BigDecimal totalAmount) 
-    {
+    public void setTotalAmount(BigDecimal totalAmount) {
         this.totalAmount = totalAmount;
     }
 
-    public BigDecimal getTotalAmount() 
-    {
+    public BigDecimal getTotalAmount() {
         return totalAmount;
     }
 
-    public void setOrderStatus(String orderStatus) 
-    {
+    public void setOrderStatus(String orderStatus) {
         this.orderStatus = orderStatus;
     }
 
-    public String getOrderStatus() 
-    {
+    public String getOrderStatus() {
         return orderStatus;
     }
 
-    public void setPayStatus(String payStatus) 
-    {
+    public void setPayStatus(String payStatus) {
         this.payStatus = payStatus;
     }
 
-    public String getPayStatus() 
-    {
+    public String getPayStatus() {
         return payStatus;
     }
 
-    public void setPayTime(Date payTime) 
-    {
+    public void setPayTime(Date payTime) {
         this.payTime = payTime;
     }
 
-    public Date getPayTime() 
-    {
+    public Date getPayTime() {
         return payTime;
     }
 
-    public void setPayWay(String payWay) 
-    {
+    public void setPayWay(String payWay) {
         this.payWay = payWay;
     }
 
-    public String getPayWay() 
-    {
+    public String getPayWay() {
         return payWay;
     }
 
-    public void setReceiverName(String receiverName) 
-    {
+    public void setReceiverName(String receiverName) {
         this.receiverName = receiverName;
     }
 
-    public String getReceiverName() 
-    {
+    public String getReceiverName() {
         return receiverName;
     }
 
-    public void setReceiverPhone(String receiverPhone) 
-    {
+    public void setReceiverPhone(String receiverPhone) {
         this.receiverPhone = receiverPhone;
     }
 
-    public String getReceiverPhone() 
-    {
+    public String getReceiverPhone() {
         return receiverPhone;
     }
 
-    public void setReceiverAddress(String receiverAddress) 
-    {
+    public void setReceiverAddress(String receiverAddress) {
         this.receiverAddress = receiverAddress;
     }
 
-    public String getReceiverAddress() 
-    {
+    public String getReceiverAddress() {
         return receiverAddress;
     }
 
-    public void setShipTime(Date shipTime) 
-    {
+    public void setShipTime(Date shipTime) {
         this.shipTime = shipTime;
     }
 
-    public Date getShipTime() 
-    {
+    public Date getShipTime() {
         return shipTime;
     }
 
-    public void setReceiveTime(Date receiveTime) 
-    {
+    public void setReceiveTime(Date receiveTime) {
         this.receiveTime = receiveTime;
     }
 
-    public Date getReceiveTime() 
-    {
+    public Date getReceiveTime() {
         return receiveTime;
     }
 
-    public void setCancelReason(String cancelReason) 
-    {
+    public void setCancelReason(String cancelReason) {
         this.cancelReason = cancelReason;
     }
 
-    public String getCancelReason() 
-    {
+    public String getCancelReason() {
         return cancelReason;
     }
 
-    public void setRefundReason(String refundReason) 
-    {
+    public void setRefundReason(String refundReason) {
         this.refundReason = refundReason;
     }
 
-    public String getRefundReason() 
-    {
+    public String getRefundReason() {
         return refundReason;
     }
 
-    public void setDelFlag(String delFlag) 
-    {
+    public void setDelFlag(String delFlag) {
         this.delFlag = delFlag;
     }
 
-    public String getDelFlag() 
-    {
+    public String getDelFlag() {
         return delFlag;
     }
 
-    public String getBuyerNickName() 
-    {
+    public String getBuyerNickName() {
         return buyerNickName;
     }
 
-    public void setBuyerNickName(String buyerNickName) 
-    {
+    public void setBuyerNickName(String buyerNickName) {
         this.buyerNickName = buyerNickName;
     }
 
-    public String getSellerNickName() 
-    {
+    public String getSellerNickName() {
         return sellerNickName;
     }
 
-    public void setSellerNickName(String sellerNickName) 
-    {
+    public void setSellerNickName(String sellerNickName) {
         this.sellerNickName = sellerNickName;
     }
 
     @Override
     public String toString() {
-        return new ToStringBuilder(this,ToStringStyle.MULTI_LINE_STYLE)
-            .append("orderId", getOrderId())
-            .append("orderNo", getOrderNo())
-            .append("buyerId", getBuyerId())
-            .append("sellerId", getSellerId())
-            .append("goodsId", getGoodsId())
-            .append("goodsTitle", getGoodsTitle())
-            .append("goodsImage", getGoodsImage())
-            .append("price", getPrice())
-            .append("quantity", getQuantity())
-            .append("totalAmount", getTotalAmount())
-            .append("orderStatus", getOrderStatus())
-            .append("payStatus", getPayStatus())
-            .append("payTime", getPayTime())
-            .append("payWay", getPayWay())
-            .append("receiverName", getReceiverName())
-            .append("receiverPhone", getReceiverPhone())
-            .append("receiverAddress", getReceiverAddress())
-            .append("shipTime", getShipTime())
-            .append("receiveTime", getReceiveTime())
-            .append("cancelReason", getCancelReason())
-            .append("refundReason", getRefundReason())
-            .append("delFlag", getDelFlag())
-            .append("createBy", getCreateBy())
-            .append("createTime", getCreateTime())
-            .append("updateBy", getUpdateBy())
-            .append("updateTime", getUpdateTime())
-            .append("remark", getRemark())
-            .toString();
+        return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
+                .append("orderId", getOrderId())
+                .append("orderNo", getOrderNo())
+                .append("buyerId", getBuyerId())
+                .append("sellerId", getSellerId())
+                .append("goodsId", getGoodsId())
+                .append("goodsTitle", getGoodsTitle())
+                .append("goodsImage", getGoodsImage())
+                .append("price", getPrice())
+                .append("quantity", getQuantity())
+                .append("totalAmount", getTotalAmount())
+                .append("orderStatus", getOrderStatus())
+                .append("payStatus", getPayStatus())
+                .append("payTime", getPayTime())
+                .append("payWay", getPayWay())
+                .append("receiverName", getReceiverName())
+                .append("receiverPhone", getReceiverPhone())
+                .append("receiverAddress", getReceiverAddress())
+                .append("shipTime", getShipTime())
+                .append("receiveTime", getReceiveTime())
+                .append("cancelReason", getCancelReason())
+                .append("refundReason", getRefundReason())
+                .append("delFlag", getDelFlag())
+                .append("createBy", getCreateBy())
+                .append("createTime", getCreateTime())
+                .append("updateBy", getUpdateBy())
+                .append("updateTime", getUpdateTime())
+                .append("remark", getRemark())
+                .toString();
     }
 }
-

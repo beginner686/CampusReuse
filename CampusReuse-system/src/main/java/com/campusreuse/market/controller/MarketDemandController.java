@@ -1,6 +1,7 @@
 package com.campusreuse.market.controller;
 
 import java.util.List;
+import java.util.Set;
 import javax.servlet.http.HttpServletResponse;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +19,7 @@ import com.campusreuse.common.core.domain.AjaxResult;
 import com.campusreuse.common.enums.BusinessType;
 import com.campusreuse.market.domain.MarketDemand;
 import com.campusreuse.market.service.IMarketDemandService;
+import com.campusreuse.market.service.ISensitiveWordService;
 import com.campusreuse.common.utils.poi.ExcelUtil;
 import com.campusreuse.common.core.page.TableDataInfo;
 import com.campusreuse.common.utils.SecurityUtils;
@@ -33,6 +35,9 @@ import com.campusreuse.common.utils.SecurityUtils;
 public class MarketDemandController extends BaseController {
     @Autowired
     private IMarketDemandService marketDemandService;
+
+    @Autowired
+    private ISensitiveWordService sensitiveWordService;
 
     /**
      * 查询求购信息列表 (Public - for viewing demands)
@@ -76,19 +81,43 @@ public class MarketDemandController extends BaseController {
 
     /**
      * 新增求购信息
+     * 敏感词检测：对标题和描述进行校验
      */
     @Log(title = "求购信息", businessType = BusinessType.INSERT)
     @PostMapping
     public AjaxResult add(@RequestBody MarketDemand marketDemand) {
+        // 敏感词检测：标题
+        Set<String> titleHits = sensitiveWordService.check(marketDemand.getTitle());
+        if (titleHits != null && !titleHits.isEmpty()) {
+            return error("求购标题包含敏感词，请修改后重新发布");
+        }
+        // 敏感词检测：描述
+        Set<String> descHits = sensitiveWordService.check(marketDemand.getDescription());
+        if (descHits != null && !descHits.isEmpty()) {
+            return error("求购描述包含敏感词，请修改后重新发布");
+        }
+
         return toAjax(marketDemandService.insertMarketDemand(marketDemand));
     }
 
     /**
      * 修改求购信息
+     * 敏感词检测：对标题和描述进行校验
      */
     @Log(title = "求购信息", businessType = BusinessType.UPDATE)
     @PutMapping
     public AjaxResult edit(@RequestBody MarketDemand marketDemand) {
+        // 敏感词检测：标题
+        Set<String> titleHits = sensitiveWordService.check(marketDemand.getTitle());
+        if (titleHits != null && !titleHits.isEmpty()) {
+            return error("求购标题包含敏感词，请修改后重新保存");
+        }
+        // 敏感词检测：描述
+        Set<String> descHits = sensitiveWordService.check(marketDemand.getDescription());
+        if (descHits != null && !descHits.isEmpty()) {
+            return error("求购描述包含敏感词，请修改后重新保存");
+        }
+
         return toAjax(marketDemandService.updateMarketDemand(marketDemand));
     }
 

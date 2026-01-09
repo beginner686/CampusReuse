@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.campusreuse.system.mapper.SysChatMsgMapper">
+    
+    <resultMap type="SysChatMsg" id="SysChatMsgResult">
+        <result property="msgId"    column="msg_id"    />
+        <result property="senderId"    column="sender_id"    />
+        <result property="receiverId"    column="receiver_id"    />
+        <result property="content"    column="content"    />
+        <result property="msgType"    column="msg_type"    />
+        <result property="isRead"    column="is_read"    />
+        <result property="delFlag"    column="del_flag"    />
+        <result property="createTime"    column="create_time"    />
+        
+        <result property="senderAvatar"    column="sender_avatar"    />
+        <result property="senderNickName"    column="sender_nick_name"    />
+        <result property="receiverAvatar"    column="receiver_avatar"    />
+        <result property="receiverNickName"    column="receiver_nick_name"    />
+        <result property="unreadCount"     column="unread_count" />
+    </resultMap>
+
+    <sql id="selectSysChatMsgVo">
+        select msg_id, sender_id, receiver_id, content, msg_type, is_read, del_flag, create_time from sys_chat_msg
+    </sql>
+
+    <select id="selectSysChatMsgList" parameterType="SysChatMsg" resultMap="SysChatMsgResult">
+        <include refid="selectSysChatMsgVo"/>
+        <where>  
+            <if test="senderId != null "> and sender_id = #{senderId}</if>
+            <if test="receiverId != null "> and receiver_id = #{receiverId}</if>
+            <if test="content != null  and content != ''"> and content = #{content}</if>
+            <if test="msgType != null  and msgType != ''"> and msg_type = #{msgType}</if>
+            <if test="isRead != null  and isRead != ''"> and is_read = #{isRead}</if>
+        </where>
+    </select>
+    
+    <select id="selectSysChatMsgByMsgId" parameterType="Long" resultMap="SysChatMsgResult">
+        <include refid="selectSysChatMsgVo"/>
+        where msg_id = #{msgId}
+    </select>
+        
+    <insert id="insertSysChatMsg" parameterType="SysChatMsg" useGeneratedKeys="true" keyProperty="msgId">
+        insert into sys_chat_msg
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="senderId != null">sender_id,</if>
+            <if test="receiverId != null">receiver_id,</if>
+            <if test="content != null">content,</if>
+            <if test="msgType != null">msg_type,</if>
+            <if test="isRead != null">is_read,</if>
+            <if test="delFlag != null">del_flag,</if>
+            <if test="createTime != null">create_time,</if>
+         </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="senderId != null">#{senderId},</if>
+            <if test="receiverId != null">#{receiverId},</if>
+            <if test="content != null">#{content},</if>
+            <if test="msgType != null">#{msgType},</if>
+            <if test="isRead != null">#{isRead},</if>
+            <if test="delFlag != null">#{delFlag},</if>
+            <if test="createTime != null">#{createTime},</if>
+         </trim>
+    </insert>
+
+    <update id="updateSysChatMsg" parameterType="SysChatMsg">
+        update sys_chat_msg
+        <trim prefix="SET" suffixOverrides=",">
+            <if test="senderId != null">sender_id = #{senderId},</if>
+            <if test="receiverId != null">receiver_id = #{receiverId},</if>
+            <if test="content != null">content = #{content},</if>
+            <if test="msgType != null">msg_type = #{msgType},</if>
+            <if test="isRead != null">is_read = #{isRead},</if>
+            <if test="delFlag != null">del_flag = #{delFlag},</if>
+            <if test="createTime != null">create_time = #{createTime},</if>
+        </trim>
+        where msg_id = #{msgId}
+    </update>
+
+    <delete id="deleteSysChatMsgByMsgId" parameterType="Long">
+        delete from sys_chat_msg where msg_id = #{msgId}
+    </delete>
+
+    <delete id="deleteSysChatMsgByMsgIds" parameterType="String">
+        delete from sys_chat_msg where msg_id in 
+        <foreach item="msgId" collection="array" open="(" separator="," close=")">
+            #{msgId}
+        </foreach>
+    </delete>
+    
+    <!-- 查询两人聊天记录 -->
+    <select id="selectChatHistory" resultMap="SysChatMsgResult">
+        select m.msg_id, m.sender_id, m.receiver_id, m.content, m.msg_type, m.is_read, m.create_time,
+               su1.nick_name as sender_nick_name, su1.avatar as sender_avatar,
+               su2.nick_name as receiver_nick_name, su2.avatar as receiver_avatar
+        from sys_chat_msg m
+        left join sys_user su1 on m.sender_id = su1.user_id
+        left join sys_user su2 on m.receiver_id = su2.user_id
+        where (m.sender_id = #{userId} and m.receiver_id = #{friendId})
+           or (m.sender_id = #{friendId} and m.receiver_id = #{userId})
+        order by m.create_time asc
+    </select>
+    
+    <!-- 查询联系人列表 -->
+    <select id="selectContactList" resultMap="SysChatMsgResult">
+        SELECT 
+            m.msg_id, m.content, m.msg_type, m.is_read, m.create_time,
+            conv.friend_id as sender_id,
+            u.nick_name as sender_nick_name,
+            u.avatar as sender_avatar,
+            (SELECT COUNT(*) FROM sys_chat_msg cm WHERE cm.sender_id = conv.friend_id AND cm.receiver_id = #{userId} AND cm.is_read = '0') as unread_count
+        FROM (
+            <!-- 找出所有与当前用户有过对话的好友ID及最新消息ID -->
+            SELECT 
+                IF(sender_id = #{userId}, receiver_id, sender_id) AS friend_id,
+                MAX(msg_id) as last_msg_id
+            FROM sys_chat_msg
+            WHERE (sender_id = #{userId} AND receiver_id != #{userId})
+               OR (receiver_id = #{userId} AND sender_id != #{userId})
+            GROUP BY friend_id
+        ) conv
+        JOIN sys_chat_msg m ON m.msg_id = conv.last_msg_id
+        JOIN sys_user u ON u.user_id = conv.friend_id
+        WHERE conv.friend_id != #{userId}
+        ORDER BY m.create_time DESC
+    </select>
+    
+    <!-- 删除对话 -->
+    <delete id="deleteConversation">
+        delete from sys_chat_msg 
+        where (sender_id = #{userId} and receiver_id = #{friendId})
+           or (sender_id = #{friendId} and receiver_id = #{userId})
+    </delete>
+    
+    <!-- 标记消息已读 -->
+    <update id="markAsRead">
+        update sys_chat_msg 
+        set is_read = '1'
+        where sender_id = #{friendId} 
+          and receiver_id = #{userId} 
+          and is_read = '0'
+    </update>
+    
+</mapper>

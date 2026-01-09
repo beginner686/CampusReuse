@@ -84,13 +84,38 @@
               <el-button size="large" @click="handleFavorite" :type="isFavorited ? 'danger' : ''">
                 <i class="el-icon-star-on"></i> {{ isFavorited ? '已收藏' : '收藏' }}
               </el-button>
-              <el-button type="success" size="large" @click="handleBuyNow" :disabled="goodsInfo.goodsStatus !== '0' || isOwnGoods" :loading="buying">
+              <el-button type="success" size="large" @click="openBuyDialog" :disabled="goodsInfo.goodsStatus !== '0' || isOwnGoods" :loading="buying">
                 {{ buying ? '订单创建中...' : '立即购买' }}
               </el-button>
             </div>
           </div>
         </el-col>
       </el-row>
+
+      <!-- 购买弹窗：填写收货地址 -->
+      <el-dialog v-model="buyDialogVisible" title="确认订单" width="500px">
+        <el-form :model="orderForm" label-width="100px">
+          <el-form-item label="商品名称">
+            <span>{{ goodsInfo?.goodsTitle }}</span>
+          </el-form-item>
+          <el-form-item label="商品价格">
+            <span style="color: #f56c6c; font-weight: bold">¥{{ goodsInfo?.price }}</span>
+          </el-form-item>
+          <el-form-item label="收货人" required>
+            <el-input v-model="orderForm.receiverName" placeholder="请输入收货人姓名" />
+          </el-form-item>
+          <el-form-item label="联系电话" required>
+            <el-input v-model="orderForm.receiverPhone" placeholder="请输入联系电话" />
+          </el-form-item>
+          <el-form-item label="收货地址" required>
+            <el-input v-model="orderForm.receiverAddress" type="textarea" :rows="2" placeholder="请输入详细收货地址" />
+          </el-form-item>
+        </el-form>
+        <template #footer>
+          <el-button @click="buyDialogVisible = false">取消</el-button>
+          <el-button type="primary" @click="handleBuyNow" :loading="buying">确认购买</el-button>
+        </template>
+      </el-dialog>
 
       <!-- 商品描述 -->
       <el-divider content-position="left">商品描述</el-divider>
@@ -205,6 +230,14 @@ const expandedComments = ref({})  // 控制评论展开/收起状态
 const replyingTo = ref(null)      // 当前正在回复的评论ID
 const replyContent = ref('')      // 内联回复框内容
 const buying = ref(false)         // 防止重复点击购买按钮
+const buyDialogVisible = ref(false)  // 购买弹窗显示
+
+// 订单表单（包含收货信息）
+const orderForm = reactive({
+  receiverName: '',
+  receiverPhone: '',
+  receiverAddress: ''
+})
 
 const commentForm = reactive({
   goodsId: null,
@@ -328,20 +361,48 @@ function handleFavorite() {
   })
 }
 
+/** 打开购买弹窗 */
+function openBuyDialog() {
+  // 清空表单
+  orderForm.receiverName = ''
+  orderForm.receiverPhone = ''
+  orderForm.receiverAddress = ''
+  buyDialogVisible.value = true
+}
+
 /** 立即购买 */
 function handleBuyNow() {
   // 防止重复点击
   if (buying.value) {
     return
   }
+  
+  // 表单校验
+  if (!orderForm.receiverName) {
+    proxy.$modal.msgWarning('请输入收货人姓名')
+    return
+  }
+  if (!orderForm.receiverPhone) {
+    proxy.$modal.msgWarning('请输入联系电话')
+    return
+  }
+  if (!orderForm.receiverAddress) {
+    proxy.$modal.msgWarning('请输入收货地址')
+    return
+  }
+  
   buying.value = true
   
   createOrder({
     goodsId: goodsInfo.value.goodsId,
     quantity: 1,
     price: goodsInfo.value.price,
-    totalAmount: goodsInfo.value.price
+    totalAmount: goodsInfo.value.price,
+    receiverName: orderForm.receiverName,
+    receiverPhone: orderForm.receiverPhone,
+    receiverAddress: orderForm.receiverAddress
   }).then(response => {
+    buyDialogVisible.value = false
     router.push('/market/order/detail/' + response.data)
   }).catch(() => {
     proxy.$modal.msgError('创建订单失败')

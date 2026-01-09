@@ -168,8 +168,17 @@ function websocketOnError(e) {
   reconnect()
 }
 
+import bus from '@/utils/eventBus'
+
 function websocketOnMessage(e) {
   console.log("WebSocket收到消息:", e.data)
+  // 广播消息，供 chat.vue 监听
+  try {
+     const data = JSON.parse(e.data)
+     bus.emit('socket-message', data)
+  } catch(err) {
+     console.error("JSON parse error", err)
+  }
   // 心跳响应
   if (e.data === 'pong') {
     return

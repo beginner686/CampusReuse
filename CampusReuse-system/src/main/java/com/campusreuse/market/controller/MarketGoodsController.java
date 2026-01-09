@@ -1,6 +1,7 @@
 package com.campusreuse.market.controller;
 
 import java.util.List;
+import java.util.Set;
 import javax.servlet.http.HttpServletResponse;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +20,7 @@ import com.campusreuse.common.core.domain.entity.SysUser;
 import com.campusreuse.common.enums.BusinessType;
 import com.campusreuse.market.domain.MarketGoods;
 import com.campusreuse.market.service.IMarketGoodsService;
+import com.campusreuse.market.service.ISensitiveWordService;
 import com.campusreuse.common.utils.poi.ExcelUtil;
 import com.campusreuse.common.core.page.TableDataInfo;
 
@@ -33,6 +35,9 @@ import com.campusreuse.common.core.page.TableDataInfo;
 public class MarketGoodsController extends BaseController {
     @Autowired
     private IMarketGoodsService marketGoodsService;
+
+    @Autowired
+    private ISensitiveWordService sensitiveWordService;
 
     /**
      * 查询商品列表
@@ -74,11 +79,23 @@ public class MarketGoodsController extends BaseController {
 
     /**
      * 新增商品
+     * 敏感词检测：对标题和描述进行校验
      */
     @PreAuthorize("@ss.hasPermi('market:goods:add') || @ss.hasRole('common') || @ss.hasRole('student')")
     @Log(title = "商品", businessType = BusinessType.INSERT)
     @PostMapping
     public AjaxResult add(@RequestBody MarketGoods marketGoods) {
+        // 敏感词检测：标题
+        Set<String> titleHits = sensitiveWordService.check(marketGoods.getGoodsTitle());
+        if (titleHits != null && !titleHits.isEmpty()) {
+            return error("商品标题包含敏感词，请修改后重新发布");
+        }
+        // 敏感词检测：描述
+        Set<String> descHits = sensitiveWordService.check(marketGoods.getGoodsDesc());
+        if (descHits != null && !descHits.isEmpty()) {
+            return error("商品描述包含敏感词，请修改后重新发布");
+        }
+
         marketGoods.setSellerId(getUserId());
         marketGoods.setCreateBy(getUsername());
         return toAjax(marketGoodsService.insertMarketGoods(marketGoods));
@@ -86,11 +103,23 @@ public class MarketGoodsController extends BaseController {
 
     /**
      * 修改商品（带权限校验）
+     * 敏感词检测：对标题和描述进行校验
      */
     @PreAuthorize("@ss.hasPermi('market:goods:edit') || @ss.hasRole('common') || @ss.hasRole('student')")
     @Log(title = "商品", businessType = BusinessType.UPDATE)
     @PutMapping
     public AjaxResult edit(@RequestBody MarketGoods marketGoods) {
+        // 敏感词检测：标题
+        Set<String> titleHits = sensitiveWordService.check(marketGoods.getGoodsTitle());
+        if (titleHits != null && !titleHits.isEmpty()) {
+            return error("商品标题包含敏感词，请修改后重新保存");
+        }
+        // 敏感词检测：描述
+        Set<String> descHits = sensitiveWordService.check(marketGoods.getGoodsDesc());
+        if (descHits != null && !descHits.isEmpty()) {
+            return error("商品描述包含敏感词，请修改后重新保存");
+        }
+
         // 权限校验：非管理员只能修改自己的商品
         Long userId = getUserId();
         if (!SysUser.isAdmin(userId)) {

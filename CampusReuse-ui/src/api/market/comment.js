@@ -9,6 +9,23 @@ export function listComment(query) {
   })
 }
 
+// 查询主评论列表（管理端使用，带回复数量）
+export function listMainComment(query) {
+  return request({
+    url: '/market/comment/listMain',
+    method: 'get',
+    params: query
+  })
+}
+
+// 查询子回复列表
+export function listReplyComment(parentId) {
+  return request({
+    url: '/market/comment/listReply/' + parentId,
+    method: 'get'
+  })
+}
+
 // 查询商品评论列表
 export function getCommentsByGoodsId(goodsId) {
   return request({
@@ -59,5 +76,3 @@ export function exportComment(query) {
     params: query
   })
 }
-
-

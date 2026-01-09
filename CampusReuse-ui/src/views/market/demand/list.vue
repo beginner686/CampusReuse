@@ -1,10 +1,11 @@
 <template>
   <div class="demand-hall-container">
-     <!-- 顶部横幅 -->
+    <!-- 顶部横幅 -->
     <div class="mall-banner">
       <div class="banner-content">
         <h1>校园求购大厅</h1>
-        <p>发布你的需求，让闲置找到新主人</p>
+        <p>发布你的心愿，让同学帮你实现 ~</p>
+        <el-button type="warning" round icon="Plus" class="btn-publish" @click="handlePublish">发布求购</el-button>
       </div>
     </div>
 
@@ -133,11 +134,35 @@
       v-model:limit="queryParams.pageSize"
       @pagination="getList"
     />
+
+    <!-- 发布求购弹窗 -->
+    <el-dialog title="发布求购" v-model="publishDialog.visible" width="500px" append-to-body>
+      <el-form ref="publishFormRef" :model="publishDialog.form" :rules="publishRules" label-width="80px">
+        <el-form-item label="求购标题" prop="title">
+          <el-input v-model="publishDialog.form.title" placeholder="例如：求购一本二手数分教材" maxlength="50" />
+        </el-form-item>
+        <el-form-item label="期望价格" prop="budget">
+          <el-input-number v-model="publishDialog.form.budget" :min="0" :precision="2" :step="1" style="width: 200px" />
+        </el-form-item>
+        <el-form-item label="联系方式" prop="contactWay">
+          <el-input v-model="publishDialog.form.contactWay" placeholder="QQ / 微信 / 手机号" maxlength="50" />
+        </el-form-item>
+        <el-form-item label="详细描述" prop="description">
+          <el-input v-model="publishDialog.form.description" type="textarea" :rows="4" placeholder="描述越详细，越容易买到心仪的物品哦~" maxlength="500" show-word-limit />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button type="primary" @click="submitPublish">发 布</el-button>
+          <el-button @click="publishDialog.visible = false">取 消</el-button>
+        </div>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup name="DemandList">
-import { listDemand } from "@/api/market/demand"
+import { listDemand, addDemand } from "@/api/market/demand"
 import { listComment, addComment, delComment } from "@/api/market/comment"
 import request from '@/utils/request'
 import defAvatar from "@/assets/images/profile.jpg"
@@ -151,6 +176,7 @@ const total = ref(0)
 const defMsgAvatar = defAvatar
 const userStore = useUserStore()
 const route = useRoute()
+const publishFormRef = ref(null)
 
 const data = reactive({
   queryParams: {
@@ -160,6 +186,23 @@ const data = reactive({
     status: '0' 
   }
 })
+
+// 发布弹窗数据
+const publishDialog = reactive({
+  visible: false,
+  form: {
+    title: null,
+    budget: null,
+    contactWay: null,
+    description: null
+  }
+})
+
+const publishRules = {
+  title: [{ required: true, message: "求购标题不能为空", trigger: "blur" }],
+  description: [{ required: true, message: "详细描述不能为空", trigger: "blur" }],
+  contactWay: [{ required: true, message: "联系方式不能为空", trigger: "blur" }]
+}
 
 const { queryParams } = toRefs(data)
 
@@ -196,6 +239,30 @@ function handleQuery() {
 function resetQuery() {
   queryParams.value.title = null
   handleQuery()
+}
+
+// 发布求购 - 打开弹窗
+function handlePublish() {
+  publishDialog.form = {
+    title: null,
+    budget: null,
+    contactWay: null,
+    description: null
+  }
+  publishDialog.visible = true
+}
+
+// 提交发布
+function submitPublish() {
+  publishFormRef.value.validate(valid => {
+    if (valid) {
+      addDemand(publishDialog.form).then(res => {
+        proxy.$modal.msgSuccess("发布成功")
+        publishDialog.visible = false
+        getList() // 刷新列表
+      })
+    }
+  })
 }
 
 function statusType(status) {
@@ -364,6 +431,10 @@ onMounted(() => {
     p {
       font-size: 14px;
       opacity: 0.9;
+      margin-bottom: 15px;
+    }
+    .btn-publish {
+      font-size: 14px;
     }
   }
 }

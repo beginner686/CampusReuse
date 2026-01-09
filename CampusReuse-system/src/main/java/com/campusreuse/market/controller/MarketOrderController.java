@@ -60,7 +60,25 @@ public class MarketOrderController extends BaseController {
      */
     @GetMapping(value = "/{orderId}")
     public AjaxResult getInfo(@PathVariable("orderId") Long orderId) {
-        return success(marketOrderService.selectMarketOrderById(orderId));
+        MarketOrder order = marketOrderService.selectMarketOrderById(orderId);
+        if (order == null) {
+            return error("订单不存在");
+        }
+
+        // 权限校验：只有管理员、买家、卖家能查看
+        Long userId = getUserId();
+        if (!com.campusreuse.common.core.domain.entity.SysUser.isAdmin(userId)
+                && !userId.equals(order.getBuyerId())
+                && !userId.equals(order.getSellerId())) {
+            return error("无权访问该订单信息");
+        }
+
+        // 隐私处理：如果是面交（模拟逻辑，后续可扩展），可以脱敏地址
+        // if ("1".equals(order.getTradeType())) {
+        // order.setReceiverAddress("约定地点：" + order.getReceiverAddress());
+        // }
+
+        return success(order);
     }
 
     /**
@@ -122,10 +140,17 @@ public class MarketOrderController extends BaseController {
     /**
      * 发货
      */
-    @PreAuthorize("@ss.hasPermi('market:order:ship')")
     @Log(title = "订单发货", businessType = BusinessType.UPDATE)
     @PostMapping("/ship/{orderId}")
     public AjaxResult shipOrder(@PathVariable("orderId") Long orderId) {
+        // 验证当前用户是否是卖家
+        MarketOrder order = marketOrderService.selectMarketOrderById(orderId);
+        if (order == null) {
+            return error("订单不存在");
+        }
+        if (!getUserId().equals(order.getSellerId())) {
+            return error("只有卖家才能发货");
+        }
         return toAjax(marketOrderService.shipOrder(orderId));
     }
 

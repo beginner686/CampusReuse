@@ -67,8 +67,43 @@ public class MarketComment extends BaseEntity {
     /** 求购标题（查询字段） */
     private String demandTitle;
 
+    /** 被回复用户ID */
+    private Long replyUserId;
+
+    /** 被回复用户昵称（查询字段） */
+    private String replyUserNickName;
+
+    /** 回复数量（查询字段，用于主评论列表展示） */
+    private Integer replyCount;
+
     /** 查询类型（goods=商品评论, demand=求购留言） */
     private String commentType;
+
+    /** 审核人ID */
+    private Long auditUserId;
+
+    /** 审核时间 */
+    private java.util.Date auditTime;
+
+    /** 审核备注 */
+    private String auditRemark;
+
+    /** 命中的敏感词 */
+    private String hitWords;
+
+    /** 审核人昵称（查询字段） */
+    private String auditUserName;
+
+    /** 卖家昵称（查询字段，用于我发出的评价中显示被评价人） */
+    private String sellerNickName;
+
+    public void setSellerNickName(String sellerNickName) {
+        this.sellerNickName = sellerNickName;
+    }
+
+    public String getSellerNickName() {
+        return sellerNickName;
+    }
 
     public void setCommentId(Long commentId) {
         this.commentId = commentId;
@@ -196,6 +231,70 @@ public class MarketComment extends BaseEntity {
 
     public void setCommentType(String commentType) {
         this.commentType = commentType;
+    }
+
+    public Long getReplyUserId() {
+        return replyUserId;
+    }
+
+    public void setReplyUserId(Long replyUserId) {
+        this.replyUserId = replyUserId;
+    }
+
+    public String getReplyUserNickName() {
+        return replyUserNickName;
+    }
+
+    public void setReplyUserNickName(String replyUserNickName) {
+        this.replyUserNickName = replyUserNickName;
+    }
+
+    public Integer getReplyCount() {
+        return replyCount;
+    }
+
+    public void setReplyCount(Integer replyCount) {
+        this.replyCount = replyCount;
+    }
+
+    public Long getAuditUserId() {
+        return auditUserId;
+    }
+
+    public void setAuditUserId(Long auditUserId) {
+        this.auditUserId = auditUserId;
+    }
+
+    public java.util.Date getAuditTime() {
+        return auditTime;
+    }
+
+    public void setAuditTime(java.util.Date auditTime) {
+        this.auditTime = auditTime;
+    }
+
+    public String getAuditRemark() {
+        return auditRemark;
+    }
+
+    public void setAuditRemark(String auditRemark) {
+        this.auditRemark = auditRemark;
+    }
+
+    public String getHitWords() {
+        return hitWords;
+    }
+
+    public void setHitWords(String hitWords) {
+        this.hitWords = hitWords;
+    }
+
+    public String getAuditUserName() {
+        return auditUserName;
+    }
+
+    public void setAuditUserName(String auditUserName) {
+        this.auditUserName = auditUserName;
     }
 
     @Override
