@@ -29,8 +29,7 @@ import com.campusreuse.common.core.page.TableDataInfo;
  */
 @RestController
 @RequestMapping("/market/order")
-public class MarketOrderController extends BaseController
-{
+public class MarketOrderController extends BaseController {
     @Autowired
     private IMarketOrderService marketOrderService;
 
@@ -38,8 +37,7 @@ public class MarketOrderController extends BaseController
      * 查询订单列表
      */
     @GetMapping("/list")
-    public TableDataInfo list(MarketOrder marketOrder)
-    {
+    public TableDataInfo list(MarketOrder marketOrder) {
         startPage();
         List<MarketOrder> list = marketOrderService.selectMarketOrderList(marketOrder);
         return getDataTable(list);
@@ -51,8 +49,7 @@ public class MarketOrderController extends BaseController
     @PreAuthorize("@ss.hasPermi('market:order:export')")
     @Log(title = "订单", businessType = BusinessType.EXPORT)
     @PostMapping("/export")
-    public void export(HttpServletResponse response, MarketOrder marketOrder)
-    {
+    public void export(HttpServletResponse response, MarketOrder marketOrder) {
         List<MarketOrder> list = marketOrderService.selectMarketOrderList(marketOrder);
         ExcelUtil<MarketOrder> util = new ExcelUtil<MarketOrder>(MarketOrder.class);
         util.exportExcel(response, list, "订单数据");
@@ -62,8 +59,7 @@ public class MarketOrderController extends BaseController
      * 获取订单详细信息
      */
     @GetMapping(value = "/{orderId}")
-    public AjaxResult getInfo(@PathVariable("orderId") Long orderId)
-    {
+    public AjaxResult getInfo(@PathVariable("orderId") Long orderId) {
         return success(marketOrderService.selectMarketOrderById(orderId));
     }
 
@@ -72,11 +68,18 @@ public class MarketOrderController extends BaseController
      */
     @Log(title = "订单", businessType = BusinessType.INSERT)
     @PostMapping
-    public AjaxResult add(@RequestBody MarketOrder marketOrder)
-    {
+    public AjaxResult add(@RequestBody MarketOrder marketOrder) {
         marketOrder.setBuyerId(getUserId());
         marketOrder.setCreateBy(getUsername());
-        return toAjax(marketOrderService.createOrder(marketOrder));
+        int rows = marketOrderService.createOrder(marketOrder);
+        if (rows > 0) {
+            return success(marketOrder.getOrderId());
+        } else if (rows == -1) {
+            return error("商品不存在");
+        } else if (rows == -2) {
+            return error("不能购买自己发布的商品");
+        }
+        return error("创建订单失败");
     }
 
     /**
@@ -85,8 +88,7 @@ public class MarketOrderController extends BaseController
     @PreAuthorize("@ss.hasPermi('market:order:edit')")
     @Log(title = "订单", businessType = BusinessType.UPDATE)
     @PutMapping
-    public AjaxResult edit(@RequestBody MarketOrder marketOrder)
-    {
+    public AjaxResult edit(@RequestBody MarketOrder marketOrder) {
         marketOrder.setUpdateBy(getUsername());
         return toAjax(marketOrderService.updateMarketOrder(marketOrder));
     }
@@ -97,8 +99,7 @@ public class MarketOrderController extends BaseController
     @PreAuthorize("@ss.hasPermi('market:order:remove')")
     @Log(title = "订单", businessType = BusinessType.DELETE)
     @DeleteMapping("/{orderIds}")
-    public AjaxResult remove(@PathVariable Long[] orderIds)
-    {
+    public AjaxResult remove(@PathVariable Long[] orderIds) {
         return toAjax(marketOrderService.deleteMarketOrderByIds(orderIds));
     }
 
@@ -106,8 +107,7 @@ public class MarketOrderController extends BaseController
      * 支付订单
      */
     @PostMapping("/pay/{orderId}")
-    public AjaxResult payOrder(@PathVariable("orderId") Long orderId, @RequestBody MarketOrder order)
-    {
+    public AjaxResult payOrder(@PathVariable("orderId") Long orderId, @RequestBody MarketOrder order) {
         return toAjax(marketOrderService.payOrder(orderId, order.getPayWay()));
     }
 
@@ -115,8 +115,7 @@ public class MarketOrderController extends BaseController
      * 取消订单
      */
     @PostMapping("/cancel/{orderId}")
-    public AjaxResult cancelOrder(@PathVariable("orderId") Long orderId, @RequestBody MarketOrder order)
-    {
+    public AjaxResult cancelOrder(@PathVariable("orderId") Long orderId, @RequestBody MarketOrder order) {
         return toAjax(marketOrderService.cancelOrder(orderId, order.getCancelReason()));
     }
 
@@ -126,8 +125,7 @@ public class MarketOrderController extends BaseController
     @PreAuthorize("@ss.hasPermi('market:order:ship')")
     @Log(title = "订单发货", businessType = BusinessType.UPDATE)
     @PostMapping("/ship/{orderId}")
-    public AjaxResult shipOrder(@PathVariable("orderId") Long orderId)
-    {
+    public AjaxResult shipOrder(@PathVariable("orderId") Long orderId) {
         return toAjax(marketOrderService.shipOrder(orderId));
     }
 
@@ -135,8 +133,7 @@ public class MarketOrderController extends BaseController
      * 确认收货
      */
     @PostMapping("/receive/{orderId}")
-    public AjaxResult confirmReceive(@PathVariable("orderId") Long orderId)
-    {
+    public AjaxResult confirmReceive(@PathVariable("orderId") Long orderId) {
         return toAjax(marketOrderService.confirmReceive(orderId));
     }
 
@@ -144,8 +141,7 @@ public class MarketOrderController extends BaseController
      * 申请退款
      */
     @PostMapping("/refund/{orderId}")
-    public AjaxResult applyRefund(@PathVariable("orderId") Long orderId, @RequestBody MarketOrder order)
-    {
+    public AjaxResult applyRefund(@PathVariable("orderId") Long orderId, @RequestBody MarketOrder order) {
         return toAjax(marketOrderService.applyRefund(orderId, order.getRefundReason()));
     }
 
@@ -155,10 +151,8 @@ public class MarketOrderController extends BaseController
     @PreAuthorize("@ss.hasPermi('market:order:refund')")
     @Log(title = "订单退款处理", businessType = BusinessType.UPDATE)
     @PostMapping("/refund/process/{orderId}")
-    public AjaxResult processRefund(@PathVariable("orderId") Long orderId, @RequestBody MarketOrder order)
-    {
+    public AjaxResult processRefund(@PathVariable("orderId") Long orderId, @RequestBody MarketOrder order) {
         boolean isAgree = "1".equals(order.getOrderStatus());
         return toAjax(marketOrderService.processRefund(orderId, isAgree));
     }
 }
-

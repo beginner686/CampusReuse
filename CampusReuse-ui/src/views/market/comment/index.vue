@@ -18,15 +18,6 @@
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
         <el-button
-          type="primary"
-          plain
-          icon="Plus"
-          @click="handleAdd"
-          v-hasPermi="['market:comment:add']"
-        >新增</el-button>
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
           type="danger"
           plain
           icon="Delete"
@@ -66,8 +57,8 @@
       </el-table-column>
       <el-table-column label="操作" align="center" width="150" class-name="small-padding fixed-width">
         <template #default="scope">
-          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['market:comment:edit']">修改</el-button>
-          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['market:comment:remove']">删除</el-button>
+          <el-button link type="primary" icon="View" @click="handleView(scope.row)">查看</el-button>
+          <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['market:comment:remove']">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -80,43 +71,21 @@
       @pagination="getList"
     />
 
-    <!-- 添加或修改评论对话框 -->
-    <el-dialog :title="title" v-model="open" width="600px" append-to-body>
-      <el-form ref="commentRef" :model="form" :rules="rules" label-width="80px">
-        <el-form-item label="商品" prop="goodsId">
-          <el-select
-            v-model="form.goodsId"
-            placeholder="请选择商品"
-            filterable
-            style="width: 100%"
-            @change="handleGoodsChange"
-          >
-            <el-option
-              v-for="item in goodsOptions"
-              :key="item.goodsId"
-              :label="item.goodsTitle"
-              :value="item.goodsId"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="评分" prop="rating">
-          <el-rate v-model="form.rating" :max="5" show-score />
-        </el-form-item>
-        <el-form-item label="评论内容" prop="content">
-          <el-input
-            v-model="form.content"
-            type="textarea"
-            :rows="4"
-            placeholder="请输入评论内容"
-            maxlength="500"
-            show-word-limit
-          />
-        </el-form-item>
-      </el-form>
+    <!-- 查看评论详情对话框 -->
+    <el-dialog title="评论详情" v-model="viewOpen" width="600px" append-to-body>
+      <el-descriptions :column="1" border>
+        <el-descriptions-item label="商品标题">{{ viewForm.goodsTitle }}</el-descriptions-item>
+        <el-descriptions-item label="评论用户">{{ viewForm.userNickName }}</el-descriptions-item>
+        <el-descriptions-item label="评分">
+          <el-rate v-model="viewForm.rating" disabled show-score text-color="#ff9900" />
+        </el-descriptions-item>
+        <el-descriptions-item label="评论内容">{{ viewForm.content }}</el-descriptions-item>
+        <el-descriptions-item label="点赞数">{{ viewForm.likeCount }}</el-descriptions-item>
+        <el-descriptions-item label="创建时间">{{ parseTime(viewForm.createTime) }}</el-descriptions-item>
+      </el-descriptions>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
+          <el-button @click="viewOpen = false">关 闭</el-button>
         </div>
       </template>
     </el-dialog>
@@ -124,43 +93,26 @@
 </template>
 
 <script setup name="MarketComment">
-import { listComment, getComment, delComment, addComment, updateComment, exportComment } from "@/api/market/comment"
-import { listGoods } from "@/api/market/goods"
+import { listComment, getComment, delComment } from "@/api/market/comment"
 
 const { proxy } = getCurrentInstance()
 
 const commentList = ref([])
-const goodsOptions = ref([])
-const open = ref(false)
+const viewOpen = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
 const ids = ref([])
 const single = ref(true)
 const multiple = ref(true)
 const total = ref(0)
-const title = ref("")
 
-const data = reactive({
-  form: {},
-  queryParams: {
-    pageNum: 1,
-    pageSize: 10,
-    goodsId: null,
-  },
-  rules: {
-    goodsId: [
-      { required: true, message: "请选择商品", trigger: "change" }
-    ],
-    content: [
-      { required: true, message: "评论内容不能为空", trigger: "blur" }
-    ],
-    rating: [
-      { required: true, message: "请选择评分", trigger: "change" }
-    ]
-  }
+const viewForm = ref({})
+
+const queryParams = ref({
+  pageNum: 1,
+  pageSize: 10,
+  goodsId: null,
 })
-
-const { queryParams, form, rules } = toRefs(data)
 
 /** 查询评论列表 */
 function getList() {
@@ -191,74 +143,12 @@ function handleSelectionChange(selection) {
   multiple.value = !selection.length
 }
 
-/** 新增按钮操作 */
-function handleAdd() {
-  reset()
-  loadGoodsOptions()
-  open.value = true
-  title.value = "添加评论"
-}
-
-/** 修改按钮操作 */
-function handleUpdate(row) {
-  reset()
-  loadGoodsOptions()
-  const commentId = row.commentId || ids.value[0]
-  getComment(commentId).then(response => {
-    form.value = response.data
-    open.value = true
-    title.value = "修改评论"
+/** 查看详情 */
+function handleView(row) {
+  getComment(row.commentId).then(response => {
+    viewForm.value = response.data
+    viewOpen.value = true
   })
-}
-
-/** 加载商品选项 */
-function loadGoodsOptions() {
-  listGoods({ pageNum: 1, pageSize: 100 }).then(response => {
-    goodsOptions.value = response.rows || []
-  })
-}
-
-/** 商品选择变化 */
-function handleGoodsChange(val) {
-  // 可以在这里加载商品详情等
-}
-
-/** 提交按钮 */
-function submitForm() {
-  proxy.$refs["commentRef"].validate(valid => {
-    if (valid) {
-      if (form.value.commentId != null) {
-        updateComment(form.value).then(response => {
-          proxy.$modal.msgSuccess("修改成功")
-          open.value = false
-          getList()
-        })
-      } else {
-        addComment(form.value).then(response => {
-          proxy.$modal.msgSuccess("新增成功")
-          open.value = false
-          getList()
-        })
-      }
-    }
-  })
-}
-
-/** 取消按钮 */
-function cancel() {
-  open.value = false
-  reset()
-}
-
-/** 表单重置 */
-function reset() {
-  form.value = {
-    commentId: null,
-    goodsId: null,
-    content: null,
-    rating: 5
-  }
-  proxy.resetForm("commentRef")
 }
 
 /** 删除按钮操作 */
@@ -281,7 +171,7 @@ function handleExport() {
 
 onMounted(() => {
   getList()
-  loadGoodsOptions()
 })
 </script>
+
 

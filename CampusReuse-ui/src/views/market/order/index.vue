@@ -29,15 +29,6 @@
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
         <el-button
-          type="primary"
-          plain
-          icon="Plus"
-          @click="handleAdd"
-          v-hasPermi="['market:order:add']"
-        >新增</el-button>
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
           type="danger"
           plain
           icon="Delete"
@@ -91,12 +82,13 @@
           <span>{{ parseTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" width="250" class-name="small-padding fixed-width">
+      <el-table-column label="操作" align="center" width="280" class-name="small-padding fixed-width">
         <template #default="scope">
-          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['market:order:edit']">修改</el-button>
           <el-button link type="primary" icon="View" @click="handleView(scope.row)">查看</el-button>
+          <el-button link type="primary" icon="Edit" @click="handleUpdateStatus(scope.row)" v-hasPermi="['market:order:edit']">修改状态</el-button>
           <el-button link type="primary" icon="Truck" @click="handleShip(scope.row)" v-hasPermi="['market:order:ship']" v-if="scope.row.orderStatus === '1'">发货</el-button>
           <el-button link type="primary" icon="Money" @click="handleRefund(scope.row)" v-hasPermi="['market:order:refund']" v-if="scope.row.orderStatus === '5'">处理退款</el-button>
+          <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['market:order:remove']">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -108,6 +100,38 @@
       v-model:limit="queryParams.pageSize"
       @pagination="getList"
     />
+
+    <!-- 修改订单状态对话框 -->
+    <el-dialog title="修改订单状态" v-model="statusOpen" width="500px" append-to-body>
+      <el-form ref="statusRef" :model="statusForm" label-width="100px">
+        <el-form-item label="订单编号">
+          <span>{{ statusForm.orderNo }}</span>
+        </el-form-item>
+        <el-form-item label="订单状态" prop="orderStatus">
+          <el-select v-model="statusForm.orderStatus" style="width: 100%">
+            <el-option label="待付款" value="0" />
+            <el-option label="待发货" value="1" />
+            <el-option label="待收货" value="2" />
+            <el-option label="已完成" value="3" />
+            <el-option label="已取消" value="4" />
+            <el-option label="退款中" value="5" />
+            <el-option label="已退款" value="6" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="支付状态" prop="payStatus">
+          <el-select v-model="statusForm.payStatus" style="width: 100%">
+            <el-option label="未支付" value="0" />
+            <el-option label="已支付" value="1" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button type="primary" @click="submitStatus">确 定</el-button>
+          <el-button @click="statusOpen = false">取 消</el-button>
+        </div>
+      </template>
+    </el-dialog>
 
     <!-- 添加或修改订单对话框 -->
     <el-dialog :title="title" v-model="open" width="800px" append-to-body>
@@ -274,6 +298,7 @@ const orderList = ref([])
 const goodsOptions = ref([])
 const userOptions = ref([])
 const open = ref(false)
+const statusOpen = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
 const ids = ref([])
@@ -281,6 +306,8 @@ const single = ref(true)
 const multiple = ref(true)
 const total = ref(0)
 const title = ref("")
+
+const statusForm = ref({})
 
 const data = reactive({
   form: {},
@@ -455,8 +482,37 @@ function reset() {
 
 /** 查看详情 */
 function handleView(row) {
+  reset()
   getOrder(row.orderId).then(response => {
-    proxy.$modal.msgSuccess("订单编号: " + response.data.orderNo)
+    form.value = response.data
+    open.value = true
+    title.value = "订单详情"
+  })
+}
+
+/** 修改状态 */
+function handleUpdateStatus(row) {
+  getOrder(row.orderId).then(response => {
+    statusForm.value = {
+      orderId: response.data.orderId,
+      orderNo: response.data.orderNo,
+      orderStatus: response.data.orderStatus,
+      payStatus: response.data.payStatus
+    }
+    statusOpen.value = true
+  })
+}
+
+/** 提交状态修改 */
+function submitStatus() {
+  updateOrder({
+    orderId: statusForm.value.orderId,
+    orderStatus: statusForm.value.orderStatus,
+    payStatus: statusForm.value.payStatus
+  }).then(() => {
+    proxy.$modal.msgSuccess("修改成功")
+    statusOpen.value = false
+    getList()
   })
 }
 

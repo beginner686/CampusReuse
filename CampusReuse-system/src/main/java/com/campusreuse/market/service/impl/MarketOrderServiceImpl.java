@@ -119,6 +119,30 @@ public class MarketOrderServiceImpl implements IMarketOrderService {
     @Override
     @Transactional
     public int createOrder(MarketOrder marketOrder) {
+        // 获取商品信息检查卖家
+        MarketGoods goods = marketGoodsMapper.selectMarketGoodsById(marketOrder.getGoodsId());
+        if (goods == null) {
+            return -1; // 商品不存在
+        }
+
+        // 检查是否购买自己的商品
+        if (goods.getSellerId().equals(marketOrder.getBuyerId())) {
+            return -2; // 不能购买自己的商品
+        }
+
+        // 检查是否已有同商品的未支付订单（防止重复下单）
+        MarketOrder queryOrder = new MarketOrder();
+        queryOrder.setBuyerId(marketOrder.getBuyerId());
+        queryOrder.setGoodsId(marketOrder.getGoodsId());
+        queryOrder.setOrderStatus("0"); // 待付款状态
+        List<MarketOrder> existingOrders = marketOrderMapper.selectMarketOrderList(queryOrder);
+        if (existingOrders != null && !existingOrders.isEmpty()) {
+            // 已有未支付订单，直接返回该订单（设置orderId后返回1表示成功）
+            MarketOrder existingOrder = existingOrders.get(0);
+            marketOrder.setOrderId(existingOrder.getOrderId());
+            return 1; // 返回1表示成功，但使用已存在的订单
+        }
+
         // 生成订单编号
         String orderNo = "ORD" + System.currentTimeMillis();
         marketOrder.setOrderNo(orderNo);
@@ -127,15 +151,12 @@ public class MarketOrderServiceImpl implements IMarketOrderService {
         marketOrder.setCreateTime(DateUtils.getNowDate());
         marketOrder.setDelFlag("0");
 
-        // 获取商品信息并保存快照
-        MarketGoods goods = marketGoodsMapper.selectMarketGoodsById(marketOrder.getGoodsId());
-        if (goods != null) {
-            marketOrder.setSellerId(goods.getSellerId());
-            marketOrder.setGoodsTitle(goods.getGoodsTitle());
-            if (StringUtils.isNotEmpty(goods.getImages())) {
-                String[] images = goods.getImages().split(",");
-                marketOrder.setGoodsImage(images[0]);
-            }
+        // 获取商品信息并保存快照（goods已在前面获取）
+        marketOrder.setSellerId(goods.getSellerId());
+        marketOrder.setGoodsTitle(goods.getGoodsTitle());
+        if (StringUtils.isNotEmpty(goods.getImages())) {
+            String[] images = goods.getImages().split(",");
+            marketOrder.setGoodsImage(images[0]);
         }
 
         int rows = marketOrderMapper.insertMarketOrder(marketOrder);

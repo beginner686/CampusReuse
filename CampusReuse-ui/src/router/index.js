@@ -143,6 +143,21 @@ export const dynamicRoutes = [
       }
     ]
   },
+  // 订单详情页（需要登录才能访问）
+  {
+    path: '/market/order/detail/:orderId(\\d+)',
+    component: Layout,
+    hidden: true,
+    permissions: ['mall:goods:list'],
+    children: [
+      {
+        path: '',
+        component: () => import('@/views/market/order/detail'),
+        name: 'OrderDetail',
+        meta: { title: '订单详情', activeMenu: '/user/profile' }
+      }
+    ]
+  },
   {
     path: '/system/user-auth',
     component: Layout,

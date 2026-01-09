@@ -69,14 +69,23 @@
               </div>
             </div>
             <div class="action-buttons">
-              <el-button type="primary" size="large" @click="handleAddToCart" :disabled="goodsInfo.goodsStatus !== '0'">
+              <!-- 自己的商品提示 -->
+              <el-alert
+                v-if="isOwnGoods"
+                title="这是您发布的商品"
+                type="info"
+                :closable="false"
+                show-icon
+                style="margin-bottom: 10px"
+              />
+              <el-button type="primary" size="large" @click="handleAddToCart" :disabled="goodsInfo.goodsStatus !== '0' || isOwnGoods">
                 <i class="el-icon-shopping-cart-full"></i> 加入购物车
               </el-button>
               <el-button size="large" @click="handleFavorite" :type="isFavorited ? 'danger' : ''">
                 <i class="el-icon-star-on"></i> {{ isFavorited ? '已收藏' : '收藏' }}
               </el-button>
-              <el-button type="success" size="large" @click="handleBuyNow" :disabled="goodsInfo.goodsStatus !== '0'">
-                立即购买
+              <el-button type="success" size="large" @click="handleBuyNow" :disabled="goodsInfo.goodsStatus !== '0' || isOwnGoods" :loading="buying">
+                {{ buying ? '订单创建中...' : '立即购买' }}
               </el-button>
             </div>
           </div>
@@ -195,12 +204,18 @@ const commentInputRef = ref(null)
 const expandedComments = ref({})  // 控制评论展开/收起状态
 const replyingTo = ref(null)      // 当前正在回复的评论ID
 const replyContent = ref('')      // 内联回复框内容
+const buying = ref(false)         // 防止重复点击购买按钮
 
 const commentForm = reactive({
   goodsId: null,
   content: '',
   rating: 5,
   parentId: 0
+})
+
+// 计算属性：判断是否是自己发布的商品
+const isOwnGoods = computed(() => {
+  return goodsInfo.value && goodsInfo.value.sellerId == userStore.id
 })
 
 // 计算属性：获取顶级评论（parentId为0或null）
@@ -315,6 +330,12 @@ function handleFavorite() {
 
 /** 立即购买 */
 function handleBuyNow() {
+  // 防止重复点击
+  if (buying.value) {
+    return
+  }
+  buying.value = true
+  
   createOrder({
     goodsId: goodsInfo.value.goodsId,
     quantity: 1,
@@ -322,6 +343,10 @@ function handleBuyNow() {
     totalAmount: goodsInfo.value.price
   }).then(response => {
     router.push('/market/order/detail/' + response.data)
+  }).catch(() => {
+    proxy.$modal.msgError('创建订单失败')
+  }).finally(() => {
+    buying.value = false
   })
 }
 

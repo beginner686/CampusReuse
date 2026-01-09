@@ -54,8 +54,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <where>  
             o.del_flag = '0'
             <if test="orderNo != null and orderNo != ''"> and o.order_no = #{orderNo}</if>
-            <if test="buyerId != null "> and o.buyer_id = #{buyerId}</if>
-            <if test="sellerId != null "> and o.seller_id = #{sellerId}</if>
+            <if test="buyerId != null and sellerId == null"> and o.buyer_id = #{buyerId}</if>
+            <if test="sellerId != null and buyerId == null"> and o.seller_id = #{sellerId}</if>
+            <!-- 当同时传入buyerId和sellerId时，使用OR查询（查询用户作为买家或卖家的所有订单） -->
+            <if test="buyerId != null and sellerId != null and buyerId.equals(sellerId)">
+                and (o.buyer_id = #{buyerId} or o.seller_id = #{sellerId})
+            </if>
             <if test="goodsId != null "> and o.goods_id = #{goodsId}</if>
             <if test="orderStatus != null and orderStatus != ''"> and o.order_status = #{orderStatus}</if>
             <if test="payStatus != null and payStatus != ''"> and o.pay_status = #{payStatus}</if>

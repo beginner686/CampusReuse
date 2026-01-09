@@ -11,25 +11,31 @@
 
     <!-- 订单列表 -->
     <el-table v-loading="loading" :data="orderList" style="width: 100%">
-      <el-table-column label="商品名称" prop="goodsName" min-width="180" show-overflow-tooltip />
+      <el-table-column label="商品名称" prop="goodsTitle" min-width="180" show-overflow-tooltip />
       <el-table-column label="交易对象" width="120" align="center">
         <template #default="scope">
-          <span v-if="scope.row.buyerName === userStore.name">{{ scope.row.sellerName }}</span>
-          <span v-else>{{ scope.row.buyerName }}</span>
+          <span v-if="scope.row.buyerId == userStore.id">{{ scope.row.sellerNickName }}</span>
+          <span v-else>{{ scope.row.buyerNickName }}</span>
         </template>
       </el-table-column>
       <el-table-column label="交易角色" width="80" align="center">
         <template #default="scope">
-          <el-tag v-if="scope.row.buyerName === userStore.name" type="success" size="small">买家</el-tag>
+          <el-tag v-if="scope.row.buyerId == userStore.id" type="success" size="small">买家</el-tag>
           <el-tag v-else type="warning" size="small">卖家</el-tag>
         </template>
       </el-table-column>
       <el-table-column label="交易状态" prop="orderStatus" width="100" align="center">
         <template #default="scope">
-          <dict-tag :options="order_status" :value="scope.row.orderStatus" />
+          <dict-tag :options="market_order_status" :value="scope.row.orderStatus" />
         </template>
       </el-table-column>
       <el-table-column label="交易时间" prop="createTime" width="160" align="center" />
+      <el-table-column label="操作" width="150" align="center" fixed="right">
+        <template #default="scope">
+          <el-button link type="primary" @click="handleView(scope.row)">查看</el-button>
+          <el-button link type="danger" @click="handleDelete(scope.row)">删除</el-button>
+        </template>
+      </el-table-column>
     </el-table>
 
     <!-- 空状态 -->
@@ -47,10 +53,11 @@
 </template>
 
 <script setup name="MyOrders">
-import { listOrder } from "@/api/market/order"
+import { listOrder, delOrder } from "@/api/market/order"
 import useUserStore from '@/store/modules/user'
 
 const { proxy } = getCurrentInstance()
+const router = useRouter()
 const userStore = useUserStore()
 
 const loading = ref(true)
@@ -60,29 +67,28 @@ const roleType = ref('all')  // all | buyer | seller
 const queryParams = ref({
   pageNum: 1,
   pageSize: 10,
-  buyerName: null,
-  sellerName: null
+  buyerId: null,
+  sellerId: null
 })
 
 // 订单状态字典
-const { order_status } = proxy.useDict("order_status")
+const { market_order_status } = proxy.useDict("market_order_status")
 
 /** 查询我的订单列表 */
 function getList() {
   loading.value = true
-  const userName = userStore.name
-  
+  const userId = userStore.id
   // 根据角色类型设置查询参数
   if (roleType.value === 'buyer') {
-    queryParams.value.buyerName = userName
-    queryParams.value.sellerName = null
+    queryParams.value.buyerId = userId
+    queryParams.value.sellerId = null
   } else if (roleType.value === 'seller') {
-    queryParams.value.buyerName = null
-    queryParams.value.sellerName = userName
+    queryParams.value.buyerId = null
+    queryParams.value.sellerId = userId
   } else {
     // 全部订单：买家或卖家都是当前用户
-    queryParams.value.buyerName = userName
-    queryParams.value.sellerName = userName
+    queryParams.value.buyerId = userId
+    queryParams.value.sellerId = userId
   }
   
   listOrder(queryParams.value).then(response => {
@@ -98,6 +104,21 @@ function getList() {
 function handleRoleChange() {
   queryParams.value.pageNum = 1
   getList()
+}
+
+/** 查看订单详情 */
+function handleView(row) {
+  router.push('/market/order/detail/' + row.orderId)
+}
+
+/** 删除订单 */
+function handleDelete(row) {
+  proxy.$modal.confirm('确定要删除该订单吗？').then(() => {
+    return delOrder(row.orderId)
+  }).then(() => {
+    proxy.$modal.msgSuccess('删除成功')
+    getList()
+  }).catch(() => {})
 }
 
 onMounted(() => {

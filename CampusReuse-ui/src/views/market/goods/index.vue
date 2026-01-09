@@ -32,15 +32,6 @@
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
         <el-button
-          type="primary"
-          plain
-          icon="Plus"
-          @click="handleAdd"
-          v-hasPermi="['market:goods:add']"
-        >新增</el-button>
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
           type="danger"
           plain
           icon="Delete"
@@ -94,10 +85,10 @@
       </el-table-column>
       <el-table-column label="操作" align="center" width="250" class-name="small-padding fixed-width">
         <template #default="scope">
-          <el-button link type="primary" icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['market:goods:edit']">修改</el-button>
           <el-button link type="primary" icon="View" @click="handleView(scope.row)">查看</el-button>
+          <el-button link type="primary" icon="Edit" @click="handleUpdateStatus(scope.row)" v-hasPermi="['market:goods:edit']">修改状态</el-button>
           <el-button link type="primary" icon="Check" @click="handleAudit(scope.row)" v-hasPermi="['market:goods:audit']" v-if="scope.row.auditStatus === '0'">审核</el-button>
-          <el-button link type="primary" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['market:goods:remove']">删除</el-button>
+          <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['market:goods:remove']">删除</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -110,60 +101,51 @@
       @pagination="getList"
     />
 
-    <!-- 添加或修改商品对话框 -->
-    <el-dialog :title="title" v-model="open" width="800px" append-to-body>
-      <el-form ref="goodsRef" :model="form" :rules="rules" label-width="100px" :disabled="isView">
-        <el-form-item label="商品标题" prop="goodsTitle">
-          <el-input v-model="form.goodsTitle" placeholder="请输入商品标题" maxlength="100" />
-        </el-form-item>
-        <el-form-item label="商品分类" prop="categoryId">
-          <el-tree-select
-            v-model="form.categoryId"
-            :data="categoryTree"
-            :props="{ value: 'categoryId', label: 'categoryName', children: 'children' }"
-            placeholder="请选择分类"
-            check-strictly
-            style="width: 100%"
-          />
-        </el-form-item>
-        <el-form-item label="商品价格" prop="price">
-          <el-input-number
-            v-model="form.price"
-            :min="0"
-            :precision="2"
-            :step="0.01"
-            placeholder="请输入商品价格"
-            style="width: 200px"
-          />
-          <span style="margin-left: 10px">元</span>
-        </el-form-item>
-        <el-form-item label="商品图片" prop="images">
-          <image-upload v-model="form.images" :limit="9" />
-        </el-form-item>
-        <el-form-item label="商品描述" prop="goodsDesc">
-          <el-input
-            v-model="form.goodsDesc"
-            type="textarea"
-            :rows="4"
-            placeholder="请详细描述商品信息"
-            maxlength="500"
-          />
-        </el-form-item>
-        <el-form-item label="交易地点">
-          <el-input v-model="form.location" placeholder="请输入交易地点" />
-        </el-form-item>
-        <el-form-item label="联系方式">
-          <el-input v-model="form.contactWay" placeholder="请输入联系方式" />
+    <!-- 查看商品详情对话框 -->
+    <el-dialog :title="title" v-model="viewOpen" width="800px" append-to-body>
+      <el-descriptions :column="2" border>
+        <el-descriptions-item label="商品标题" :span="2">{{ viewForm.goodsTitle }}</el-descriptions-item>
+        <el-descriptions-item label="商品分类">{{ viewForm.categoryName }}</el-descriptions-item>
+        <el-descriptions-item label="商品价格">¥{{ viewForm.price }}</el-descriptions-item>
+        <el-descriptions-item label="卖家">{{ viewForm.sellerNickName }}</el-descriptions-item>
+        <el-descriptions-item label="联系方式">{{ viewForm.contactWay }}</el-descriptions-item>
+        <el-descriptions-item label="交易地点" :span="2">{{ viewForm.location }}</el-descriptions-item>
+        <el-descriptions-item label="商品描述" :span="2">{{ viewForm.goodsDesc }}</el-descriptions-item>
+        <el-descriptions-item label="商品状态">
+          <el-tag v-if="viewForm.goodsStatus === '0'" type="success">在售</el-tag>
+          <el-tag v-else-if="viewForm.goodsStatus === '1'" type="info">已售</el-tag>
+          <el-tag v-else type="danger">下架</el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item label="审核状态">
+          <el-tag v-if="viewForm.auditStatus === '0'" type="warning">待审核</el-tag>
+          <el-tag v-else-if="viewForm.auditStatus === '1'" type="success">已通过</el-tag>
+          <el-tag v-else type="danger">已拒绝</el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item label="浏览次数">{{ viewForm.viewCount }}</el-descriptions-item>
+        <el-descriptions-item label="创建时间">{{ parseTime(viewForm.createTime) }}</el-descriptions-item>
+      </el-descriptions>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="viewOpen = false">关 闭</el-button>
+        </div>
+      </template>
+    </el-dialog>
+
+    <!-- 修改状态对话框 -->
+    <el-dialog title="修改商品状态" v-model="statusOpen" width="500px" append-to-body>
+      <el-form ref="statusRef" :model="statusForm" label-width="100px">
+        <el-form-item label="商品标题">
+          <span>{{ statusForm.goodsTitle }}</span>
         </el-form-item>
         <el-form-item label="商品状态" prop="goodsStatus">
-          <el-radio-group v-model="form.goodsStatus">
+          <el-radio-group v-model="statusForm.goodsStatus">
             <el-radio value="0">在售</el-radio>
             <el-radio value="1">已售</el-radio>
             <el-radio value="2">下架</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="审核状态" prop="auditStatus">
-          <el-radio-group v-model="form.auditStatus">
+          <el-radio-group v-model="statusForm.auditStatus">
             <el-radio value="0">待审核</el-radio>
             <el-radio value="1">已通过</el-radio>
             <el-radio value="2">已拒绝</el-radio>
@@ -172,8 +154,8 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm" v-if="!isView">确 定</el-button>
-          <el-button @click="cancel">关 闭</el-button>
+          <el-button type="primary" @click="submitStatus">确 定</el-button>
+          <el-button @click="statusOpen = false">取 消</el-button>
         </div>
       </template>
     </el-dialog>
@@ -209,7 +191,8 @@ const { proxy } = getCurrentInstance()
 
 const goodsList = ref([])
 const categoryTree = ref([])
-const open = ref(false)
+const viewOpen = ref(false)
+const statusOpen = ref(false)
 const auditOpen = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
@@ -218,10 +201,11 @@ const single = ref(true)
 const multiple = ref(true)
 const total = ref(0)
 const title = ref("")
-const isView = ref(false)
+
+const viewForm = ref({})
+const statusForm = ref({})
 
 const data = reactive({
-  form: {},
   queryParams: {
     pageNum: 1,
     pageSize: 10,
@@ -238,21 +222,10 @@ const data = reactive({
     auditStatus: [
       { required: true, message: "请选择审核状态", trigger: "change" }
     ]
-  },
-  rules: {
-    goodsTitle: [
-      { required: true, message: "商品标题不能为空", trigger: "blur" }
-    ],
-    categoryId: [
-      { required: true, message: "商品分类不能为空", trigger: "change" }
-    ],
-    price: [
-      { required: true, message: "商品价格不能为空", trigger: "blur" }
-    ]
   }
 })
 
-const { queryParams, form, rules, auditForm, auditRules } = toRefs(data)
+const { queryParams, auditForm, auditRules } = toRefs(data)
 
 /** 查询商品列表 */
 function getList() {
@@ -283,98 +256,38 @@ function handleSelectionChange(selection) {
   multiple.value = !selection.length
 }
 
-/** 新增按钮操作 */
-function handleAdd() {
-  reset()
-  isView.value = false
-  getCategoryTree().then(response => {
-    categoryTree.value = response.data
-  })
-  open.value = true
-  title.value = "添加商品"
-}
-
-/** 修改按钮操作 */
-function handleUpdate(row) {
-  reset()
-  isView.value = false
-  getCategoryTree().then(response => {
-    categoryTree.value = response.data
-  })
-  const goodsId = row.goodsId || ids.value[0]
-  getGoods(goodsId).then(response => {
-    form.value = response.data
-    if (form.value.images && typeof form.value.images === 'string') {
-      form.value.images = form.value.images.split(',')
-    }
-    open.value = true
-    title.value = "修改商品"
-  })
-}
-
-/** 提交按钮 */
-function submitForm() {
-  proxy.$refs["goodsRef"].validate(valid => {
-    if (valid) {
-      const formData = { ...form.value }
-      if (Array.isArray(formData.images)) {
-        formData.images = formData.images.join(',')
-      }
-      if (form.value.goodsId != null) {
-        updateGoods(formData).then(response => {
-          proxy.$modal.msgSuccess("修改成功")
-          open.value = false
-          getList()
-        })
-      } else {
-        addGoods(formData).then(response => {
-          proxy.$modal.msgSuccess("新增成功")
-          open.value = false
-          getList()
-        })
-      }
-    }
-  })
-}
-
-/** 取消按钮 */
-function cancel() {
-  open.value = false
-  reset()
-}
-
-/** 表单重置 */
-function reset() {
-  form.value = {
-    goodsId: null,
-    goodsTitle: null,
-    categoryId: null,
-    price: null,
-    images: [],
-    goodsDesc: null,
-    location: null,
-    contactWay: null,
-    goodsStatus: "0",
-    auditStatus: "1"
-  }
-  proxy.resetForm("goodsRef")
-}
-
 /** 查看详情 */
 function handleView(row) {
-  reset()
-  isView.value = true
-  getCategoryTree().then(response => {
-    categoryTree.value = response.data
-  })
-  const goodsId = row.goodsId
-  getGoods(goodsId).then(response => {
-    form.value = response.data
-    if (form.value.images && typeof form.value.images === 'string') {
-      form.value.images = form.value.images.split(',')
-    }
-    open.value = true
+  getGoods(row.goodsId).then(response => {
+    viewForm.value = response.data
     title.value = "商品详情"
+    viewOpen.value = true
+  })
+}
+
+/** 修改状态 */
+function handleUpdateStatus(row) {
+  getGoods(row.goodsId).then(response => {
+    statusForm.value = {
+      goodsId: response.data.goodsId,
+      goodsTitle: response.data.goodsTitle,
+      goodsStatus: response.data.goodsStatus,
+      auditStatus: response.data.auditStatus
+    }
+    statusOpen.value = true
+  })
+}
+
+/** 提交状态修改 */
+function submitStatus() {
+  updateGoods({
+    goodsId: statusForm.value.goodsId,
+    goodsStatus: statusForm.value.goodsStatus,
+    auditStatus: statusForm.value.auditStatus
+  }).then(() => {
+    proxy.$modal.msgSuccess("修改成功")
+    statusOpen.value = false
+    getList()
   })
 }
 
