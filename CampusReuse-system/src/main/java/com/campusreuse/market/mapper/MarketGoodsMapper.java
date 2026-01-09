@@ -101,4 +101,19 @@ public interface MarketGoodsMapper {
      * @return 商品VO
      */
     public com.campusreuse.market.domain.vo.GoodsMallVO selectGoodsMallById(Long goodsId);
+
+    /**
+     * 查询商品总数
+     * 
+     * @param marketGoods 过滤条件
+     * @return 商品总数
+     */
+    public int selectMarketGoodsCount(MarketGoods marketGoods);
+
+    /**
+     * 查询商品分类占比统计
+     * 
+     * @return 统计列表
+     */
+    public java.util.List<java.util.Map<String, Object>> selectCategoryStatistical();
 }

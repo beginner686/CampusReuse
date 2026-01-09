@@ -9,8 +9,7 @@ import com.campusreuse.market.domain.MarketOrder;
  * @author ruoyi
  * @date 2025-01-01
  */
-public interface IMarketOrderService 
-{
+public interface IMarketOrderService {
     /**
      * 查询订单
      * 
@@ -79,7 +78,7 @@ public interface IMarketOrderService
      * 支付订单
      * 
      * @param orderId 订单ID
-     * @param payWay 支付方式
+     * @param payWay  支付方式
      * @return 结果
      */
     public int payOrder(Long orderId, String payWay);
@@ -87,7 +86,7 @@ public interface IMarketOrderService
     /**
      * 取消订单
      * 
-     * @param orderId 订单ID
+     * @param orderId      订单ID
      * @param cancelReason 取消原因
      * @return 结果
      */
@@ -112,7 +111,7 @@ public interface IMarketOrderService
     /**
      * 申请退款
      * 
-     * @param orderId 订单ID
+     * @param orderId      订单ID
      * @param refundReason 退款原因
      * @return 结果
      */
@@ -126,5 +125,18 @@ public interface IMarketOrderService
      * @return 结果
      */
     public int processRefund(Long orderId, boolean isAgree);
-}
 
+    /**
+     * 查询总成交金额
+     * 
+     * @return 总金额
+     */
+    public java.math.BigDecimal selectTotalTradeAmount();
+
+    /**
+     * 查询订单趋势统计
+     * 
+     * @return 统计列表
+     */
+    public java.util.List<java.util.Map<String, Object>> selectOrderTrendStatistical();
+}

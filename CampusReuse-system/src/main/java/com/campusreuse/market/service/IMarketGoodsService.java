@@ -110,4 +110,19 @@ public interface IMarketGoodsService {
      * @return 商品VO
      */
     public com.campusreuse.market.domain.vo.GoodsMallVO selectGoodsMallById(Long goodsId);
+
+    /**
+     * 查询商品总数
+     * 
+     * @param marketGoods 过滤条件
+     * @return 商品总数
+     */
+    public int selectMarketGoodsCount(MarketGoods marketGoods);
+
+    /**
+     * 查询分类统计数据
+     * 
+     * @return 统计列表
+     */
+    public java.util.List<java.util.Map<String, Object>> selectCategoryStatistical();
 }

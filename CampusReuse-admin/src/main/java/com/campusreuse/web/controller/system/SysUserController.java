@@ -212,6 +212,14 @@ public class SysUserController extends BaseController {
     }
 
     /**
+     * 获取用户总数
+     */
+    @GetMapping("/count")
+    public AjaxResult getCount() {
+        return AjaxResult.success(userService.selectUserCount());
+    }
+
+    /**
      * 获取部门树列表（已禁用部门功能）
      */
     @PreAuthorize("@ss.hasPermi('system:user:list')")

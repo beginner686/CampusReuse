@@ -9,8 +9,7 @@ import com.campusreuse.common.core.domain.entity.SysUser;
  * 
  * @author ruoyi
  */
-public interface SysUserMapper
-{
+public interface SysUserMapper {
     /**
      * 根据条件分页查询用户列表
      * 
@@ -79,7 +78,7 @@ public interface SysUserMapper
     /**
      * 重置用户密码
      * 
-     * @param userId 用户ID
+     * @param userId   用户ID
      * @param password 密码
      * @return 结果
      */
@@ -124,4 +123,11 @@ public interface SysUserMapper
      * @return 结果
      */
     public SysUser checkEmailUnique(String email);
+
+    /**
+     * 查询用户总数
+     * 
+     * @return 用户总数
+     */
+    public int selectUserCount();
 }

@@ -40,7 +40,17 @@ router.beforeEach((to, from, next) => {
                 router.addRoute(route) // 动态添加可访问路由表
               }
             })
-            next({ ...to, replace: true }) // hack方法 确保addRoutes已完成
+            // 角色分流逻辑：如果是去首页，根据角色进行重定向
+            if (to.path === '/' || to.path === '/index') {
+              const roles = useUserStore().roles
+              if (roles.includes('admin')) {
+                next({ path: '/admin/index', replace: true })
+              } else {
+                next({ path: '/index', replace: true })
+              }
+            } else {
+              next({ ...to, replace: true }) // hack方法 确保addRoutes已完成
+            }
           })
         }).catch(err => {
           useUserStore().logOut().then(() => {

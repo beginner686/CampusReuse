@@ -15,7 +15,7 @@ public class CreditEventListener implements ApplicationListener<CreditEvent> {
 
     @Override
     @Async // 异步处理，避免阻塞主流程
-    public void onApplicationEvent(CreditEvent event) {
+    public void onApplicationEvent(@org.springframework.lang.NonNull CreditEvent event) {
         creditService.changeCredit(
                 event.getUserId(),
                 event.getType(),

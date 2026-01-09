@@ -165,6 +165,7 @@ import eventBus from '@/utils/eventBus'
 
 const { proxy } = getCurrentInstance()
 const router = useRouter()
+const route = useRoute()
 
 const goodsList = ref([])
 const categoryList = ref([])
@@ -496,6 +497,10 @@ function handleAIEstimate() {
 }
 
 onMounted(() => {
+  const queryId = route.query.categoryId
+  if (queryId) {
+    queryParams.value.categoryId = parseInt(queryId)
+  }
   getList()
   getCategoryData()
   
@@ -513,28 +518,50 @@ onUnmounted(() => {
 
 <style scoped lang="scss">
 .goods-mall-container {
-  padding: 20px;
   background: #f5f7fa;
-  min-height: 100vh;
+  min-height: calc(100vh - 64px);
 }
 
 .mall-banner {
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-radius: 12px;
-  padding: 40px;
-  margin-bottom: 20px;
+  padding: 60px 40px;
+  margin: -20px -20px 20px -20px;
   color: #fff;
   text-align: center;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" fill="rgba(255,255,255,0.05)"/></svg>');
+    background-size: 300px 300px;
+    animation: float 20s ease-in-out infinite;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-20px) rotate(5deg); }
+  }
 
   .banner-content {
+    position: relative;
+    z-index: 1;
+    
     h1 {
-      font-size: 32px;
-      margin-bottom: 10px;
+      font-size: 36px;
+      margin-bottom: 15px;
       font-weight: bold;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
     }
     p {
-      font-size: 16px;
-      opacity: 0.9;
+      font-size: 18px;
+      opacity: 0.95;
+      margin-bottom: 0;
     }
   }
 }

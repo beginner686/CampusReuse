@@ -174,6 +174,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="originalPrice"  column="original_price"  />
         <result property="images"         column="images"          />
         <result property="sellerNickName" column="seller_nick_name"/>
+        <result property="avatar"         column="avatar"          />
         <result property="viewCount"      column="view_count"      />
         <result property="favoriteCount"  column="favorite_count"  />
         <result property="contactWay"     column="contact_way"     />
@@ -185,7 +186,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <select id="selectGoodsMallList" parameterType="com.campusreuse.market.domain.dto.GoodsMallQuery" resultMap="GoodsMallVOResult">
         select g.goods_id, g.goods_title, g.goods_desc, g.category_id, g.price, g.original_price, 
                g.images, g.view_count, g.favorite_count, g.contact_way, g.location, g.create_time,
-               u.nick_name as seller_nick_name,
+               u.nick_name as seller_nick_name, u.avatar,
                c.category_name
         from market_goods g
         left join sys_user u on g.seller_id = u.user_id
@@ -225,12 +226,28 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     <select id="selectGoodsMallById" parameterType="Long" resultMap="GoodsMallVOResult">
         select g.goods_id, g.goods_title, g.goods_desc, g.category_id, g.price, g.original_price, 
                g.images, g.view_count, g.favorite_count, g.contact_way, g.location, g.create_time,
-               u.nick_name as seller_nick_name,
+               u.nick_name as seller_nick_name, u.avatar,
                c.category_name
         from market_goods g
         left join sys_user u on g.seller_id = u.user_id
         left join market_category c on g.category_id = c.category_id
         where g.goods_id = #{goodsId} and g.del_flag = '0' and g.goods_status = '0' and g.audit_status = '1'
+    </select>
+    <select id="selectMarketGoodsCount" parameterType="MarketGoods" resultType="int">
+        select count(1) from market_goods
+        <where>
+            del_flag = '0'
+            <if test="auditStatus != null  and auditStatus != ''"> and audit_status = #{auditStatus}</if>
+            <if test="goodsStatus != null  and goodsStatus != ''"> and goods_status = #{goodsStatus}</if>
+        </where>
+    </select>
+
+    <select id="selectCategoryStatistical" resultType="map">
+        select c.category_name as name, count(1) as value
+        from market_goods g
+        left join market_category c on g.category_id = c.category_id
+        where g.del_flag = '0'
+        group by c.category_name
     </select>
 </mapper>
 

@@ -4,7 +4,6 @@ import com.campusreuse.common.annotation.Excel;
 import com.campusreuse.common.core.domain.BaseEntity;
 import org.apache.commons.lang3.builder.ToStringBuilder;
 import org.apache.commons.lang3.builder.ToStringStyle;
-import java.util.Date;
 
 /**
  * 信用分变动日志对象 sys_credit_log

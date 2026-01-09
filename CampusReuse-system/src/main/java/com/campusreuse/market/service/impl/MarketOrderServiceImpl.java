@@ -362,4 +362,14 @@ public class MarketOrderServiceImpl implements IMarketOrderService {
         }
         return rows;
     }
+
+    @Override
+    public java.math.BigDecimal selectTotalTradeAmount() {
+        return marketOrderMapper.selectTotalTradeAmount();
+    }
+
+    @Override
+    public java.util.List<java.util.Map<String, Object>> selectOrderTrendStatistical() {
+        return marketOrderMapper.selectOrderTrendStatistical();
+    }
 }

@@ -10,14 +10,6 @@
       <el-form ref="goodsFormRef" :model="form" :rules="rules" label-width="100px">
         <el-form-item label="商品标题" prop="goodsTitle">
           <el-input v-model="form.goodsTitle" placeholder="请输入商品标题" maxlength="100" show-word-limit />
-          <div style="margin-top: 8px;">
-            <el-button type="success" size="small" @click="handleAIGenerate" :loading="aiGenerating">
-              🤖 AI 生成文案
-            </el-button>
-            <el-button type="warning" size="small" @click="handleAIEstimate" :loading="aiEstimating">
-              🤖 AI 帮我估价
-            </el-button>
-          </div>
         </el-form-item>
 
         <el-form-item label="商品分类" prop="categoryId">
@@ -350,9 +342,21 @@ function handleAIEstimate() {
   })
 }
 
+import eventBus from '@/utils/eventBus'
+
 onMounted(() => {
   getCategoryData()
   initForm()
+  
+  // 监听悬浮球事件
+  eventBus.on('ai-generate', handleAIGenerate)
+  eventBus.on('ai-estimate', handleAIEstimate)
+})
+
+onUnmounted(() => {
+  // 移除事件监听
+  eventBus.off('ai-generate', handleAIGenerate)
+  eventBus.off('ai-estimate', handleAIEstimate)
 })
 </script>
 

@@ -2,10 +2,11 @@
   <div class="sidebar-logo-container" :class="{ 'collapse': collapse }">
     <transition name="sidebarLogoFade">
       <router-link v-if="collapse" key="collapse" class="sidebar-logo-link" to="/">
-        <el-icon class="logo-icon"><ShoppingBag /></el-icon>
+        <img v-if="logo" :src="logo" class="sidebar-logo">
+        <el-icon v-else class="logo-icon"><ShoppingBag /></el-icon>
       </router-link>
       <router-link v-else key="expand" class="sidebar-logo-link" to="/">
-        <el-icon class="logo-icon"><ShoppingBag /></el-icon>
+        <img v-if="logo" :src="logo" class="sidebar-logo">
         <h1 class="sidebar-title">{{ title }}</h1>
       </router-link>
     </transition>
@@ -13,6 +14,7 @@
 </template>
 
 <script setup>
+import logo from '@/assets/logo/logo.png'
 import { ShoppingBag } from '@element-plus/icons-vue'
 import useSettingsStore from '@/store/modules/settings'
 import variables from '@/assets/styles/variables.module.scss'
@@ -24,7 +26,7 @@ defineProps({
   }
 })
 
-const title = '校园二手交易系统'
+const title = '校园闲置物品智能管理'
 const settingsStore = useSettingsStore()
 const sideTheme = computed(() => settingsStore.sideTheme)
 
@@ -58,8 +60,8 @@ const getLogoTextColor = computed(() => {
 .sidebar-logo-container {
   position: relative;
   width: 100%;
-  height: 50px;
-  line-height: 50px;
+  height: 80px;
+  line-height: 80px;
   background: v-bind(getLogoBackground);
   text-align: center;
   overflow: hidden;
@@ -78,13 +80,21 @@ const getLogoTextColor = computed(() => {
         vertical-align: middle;
       }
 
+      & .sidebar-logo {
+        height: 60px;
+        width: auto;
+        max-width: 100%;
+        object-fit: contain;
+        vertical-align: middle;
+      }
+
       & .sidebar-title {
         display: inline-block;
         margin: 0;
         color: v-bind(getLogoTextColor);
         font-weight: 600;
-        line-height: 50px;
-        font-size: 14px;
+        line-height: 80px;
+        font-size: 18px;
         font-family: Avenir, Helvetica Neue, Arial, Helvetica, sans-serif;
         vertical-align: middle;
       }

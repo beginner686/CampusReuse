@@ -43,3 +43,11 @@ export function markAsRead(friendId) {
         params: { friendId }
     })
 }
+
+// 获取私聊未读消息数
+export function getUnreadChatCount() {
+    return request({
+        url: '/system/chat/unreadCount',
+        method: 'get'
+    })
+}

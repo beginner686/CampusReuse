@@ -91,4 +91,9 @@ public interface SysChatMsgMapper {
      * 标记消息已读
      */
     public int markAsRead(@Param("userId") Long userId, @Param("friendId") Long friendId);
+
+    /**
+     * 获取私聊未读消息数
+     */
+    public int getUnreadCount(@Param("userId") Long userId);
 }

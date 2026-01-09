@@ -176,4 +176,21 @@ public class MarketGoodsController extends BaseController {
         return toAjax(marketGoodsService.auditGoods(marketGoods.getGoodsId(), marketGoods.getAuditStatus(),
                 marketGoods.getAuditRemark()));
     }
+
+    /**
+     * 获取商品统计数据
+     */
+    @GetMapping("/statistical")
+    public AjaxResult getStatistical() {
+        java.util.Map<String, Object> data = new java.util.HashMap<>();
+        // 总数
+        data.put("goodsTotal", marketGoodsService.selectMarketGoodsCount(new MarketGoods()));
+        // 待审核数
+        MarketGoods auditGoods = new MarketGoods();
+        auditGoods.setAuditStatus("0");
+        data.put("auditCount", marketGoodsService.selectMarketGoodsCount(auditGoods));
+        // 分类占比
+        data.put("categoryData", marketGoodsService.selectCategoryStatistical());
+        return AjaxResult.success(data);
+    }
 }

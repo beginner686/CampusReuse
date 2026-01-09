@@ -36,4 +36,9 @@ public interface ISysChatMsgService {
     public int deleteSysChatMsgByMsgId(Long msgId);
 
     public int markAsRead(Long userId, Long friendId);
+
+    /**
+     * 获取私聊未读消息数
+     */
+    public int getUnreadCount(Long userId);
 }

@@ -72,4 +72,13 @@ public class ChatController extends BaseController {
         chatService.markAsRead(SecurityUtils.getUserId(), friendId);
         return success();
     }
+
+    /**
+     * 获取私聊未读消息数
+     */
+    @GetMapping("/unreadCount")
+    public AjaxResult unreadCount() {
+        int count = chatService.getUnreadCount(SecurityUtils.getUserId());
+        return success(count);
+    }
 }

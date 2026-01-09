@@ -98,4 +98,9 @@ public class SysChatMsgServiceImpl implements ISysChatMsgService {
     public int markAsRead(Long userId, Long friendId) {
         return sysChatMsgMapper.markAsRead(userId, friendId);
     }
+
+    @Override
+    public int getUnreadCount(Long userId) {
+        return sysChatMsgMapper.getUnreadCount(userId);
+    }
 }

@@ -141,4 +141,9 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
           and is_read = '0'
     </update>
     
+    <!-- 获取私聊未读消息数 -->
+    <select id="getUnreadCount" resultType="int">
+        select count(*) from sys_chat_msg
+        where receiver_id = #{userId} and is_read = '0'
+    </select>
 </mapper>

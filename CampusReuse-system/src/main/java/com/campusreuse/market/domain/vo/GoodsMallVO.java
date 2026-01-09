@@ -41,6 +41,9 @@ public class GoodsMallVO implements Serializable {
     /** 卖家昵称 */
     private String sellerNickName;
 
+    /** 卖家头像 */
+    private String avatar;
+
     /** 浏览次数 */
     private Integer viewCount;
 
@@ -127,6 +130,14 @@ public class GoodsMallVO implements Serializable {
 
     public void setSellerNickName(String sellerNickName) {
         this.sellerNickName = sellerNickName;
+    }
+
+    public String getAvatar() {
+        return avatar;
+    }
+
+    public void setAvatar(String avatar) {
+        this.avatar = avatar;
     }
 
     public Integer getViewCount() {

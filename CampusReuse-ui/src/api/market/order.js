@@ -112,4 +112,12 @@ export function exportOrder(query) {
   })
 }
 
+// 查询订单交易趋势统计
+export function getOrderTrend() {
+  return request({
+    url: '/market/order/trend',
+    method: 'get'
+  })
+}
+
 

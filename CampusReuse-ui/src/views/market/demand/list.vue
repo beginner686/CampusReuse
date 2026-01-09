@@ -55,7 +55,7 @@
                 <div v-if="!item.comments || item.comments.length === 0" class="no-comment">暂无评论</div>
                 <div v-else v-for="comment in getTopLevelComments(item)" :key="comment.commentId" class="comment-item">
                     <div class="comment-user">
-                        <img :src="comment.userAvatar || defMsgAvatar" class="user-avatar">
+                        <img :src="getAvatarUrl(comment.userAvatar)" class="user-avatar">
                         <span class="user-name">{{ comment.userNickName }}</span>
                         <span class="comment-time">{{ parseTime(comment.createTime) }}</span>
                     </div>
@@ -177,6 +177,16 @@ const defMsgAvatar = defAvatar
 const userStore = useUserStore()
 const route = useRoute()
 const publishFormRef = ref(null)
+const baseUrl = import.meta.env.VITE_APP_BASE_API
+
+// 获取头像完整 URL
+function getAvatarUrl(avatar) {
+  if (!avatar) return defMsgAvatar
+  if (avatar.startsWith('http://') || avatar.startsWith('https://') || avatar.startsWith('data:')) {
+    return avatar
+  }
+  return baseUrl + avatar
+}
 
 const data = reactive({
   queryParams: {
@@ -404,89 +414,177 @@ function submitInlineReply(item, parentComment) {
 
 onMounted(() => {
   getList()
+  
+  // 如果是通过发布求购路由进入，自动打开发布弹窗
+  if (route.meta.showPublishDialog || route.path.includes('publish')) {
+    handlePublish()
+  }
 })
 </script>
 
 <style scoped lang="scss">
 .demand-hall-container {
-  padding: 20px;
   background: #f5f7fa;
-  min-height: 100vh;
+  min-height: calc(100vh - 64px);
 }
 
 .mall-banner {
   background: linear-gradient(135deg, #1ca7ec 0%, #1f2f98 100%);
-  border-radius: 12px;
-  padding: 30px;
-  margin-bottom: 20px;
+  padding: 60px 40px;
+  margin: -20px -20px 25px -20px;
   color: #fff;
   text-align: center;
+  position: relative;
+  overflow: hidden;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 500px;
+    height: 500px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 50%;
+    animation: pulse 8s ease-in-out infinite;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    bottom: -30%;
+    left: -10%;
+    width: 300px;
+    height: 300px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 50%;
+    animation: pulse 10s ease-in-out infinite reverse;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 0.5; }
+    50% { transform: scale(1.1); opacity: 0.8; }
+  }
 
   .banner-content {
+    position: relative;
+    z-index: 1;
+
     h1 {
-      font-size: 28px;
-      margin-bottom: 10px;
+      font-size: 36px;
+      margin-bottom: 12px;
       font-weight: bold;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
     }
     p {
-      font-size: 14px;
-      opacity: 0.9;
-      margin-bottom: 15px;
+      font-size: 18px;
+      opacity: 0.95;
+      margin-bottom: 20px;
     }
     .btn-publish {
-      font-size: 14px;
+      font-size: 15px;
+      padding: 12px 30px;
+      font-weight: 500;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      transition: all 0.3s;
+
+      &:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+      }
     }
   }
 }
 
+.search-card {
+  border-radius: 12px;
+  margin-bottom: 20px;
+  border: none;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+}
+
 .demand-card {
-    margin-bottom: 15px;
+    margin-bottom: 16px;
+    border-radius: 12px;
+    border: none;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    transition: all 0.3s;
+
+    &:hover {
+        box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        transform: translateY(-2px);
+    }
+
+    :deep(.el-card__body) {
+        padding: 20px;
+    }
     
     .demand-header {
         display: flex;
         justify-content: space-between;
-        align-items: center;
-        margin-bottom: 10px;
+        align-items: flex-start;
+        margin-bottom: 12px;
+
         .demand-title {
             font-size: 18px;
-            font-weight: bold;
+            font-weight: 600;
             color: #303133;
+            flex: 1;
+            line-height: 1.4;
         }
     }
     
     .demand-body {
         margin-bottom: 15px;
+
         .demand-desc {
             color: #606266;
-            margin-bottom: 10px;
+            margin-bottom: 15px;
             font-size: 14px;
-            line-height: 1.5;
+            line-height: 1.6;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
         }
+
         .demand-meta {
             display: flex;
+            flex-wrap: wrap;
             gap: 20px;
             color: #909399;
-            font-size: 12px;
+            font-size: 13px;
+
             span {
                 display: flex;
                 align-items: center;
-                gap: 5px;
+                gap: 6px;
+
+                &:first-child {
+                    color: #f56c6c;
+                    font-weight: 600;
+                    font-size: 16px;
+                }
             }
         }
-         .demand-contact {
-            margin-top: 10px;
-            font-weight: bold;
+
+        .demand-contact {
+            margin-top: 12px;
+            padding: 10px 15px;
+            background: linear-gradient(135deg, #fff7e6 0%, #fff3cd 100%);
+            border-radius: 8px;
+            font-weight: 500;
             color: #e6a23c;
             display: flex;
             align-items: center;
-            gap: 5px;
+            gap: 8px;
             font-size: 14px;
         }
     }
     
     .demand-footer {
-        border-top: 1px solid #ebeef5;
-        padding-top: 10px;
+        border-top: 1px solid #f0f2f5;
+        padding-top: 12px;
         display: flex;
         justify-content: flex-end;
         gap: 15px;

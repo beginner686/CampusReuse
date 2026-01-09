@@ -18,15 +18,15 @@
         <!-- 卡片头部：用户信息 -->
         <div class="card-header">
           <div class="user-info">
-            <!-- 对方头像（根据我是买家还是卖家判断显示谁） -->
-            <el-avatar :size="40" :src="getImageUrl(item.buyerId == userStore.id ? item.sellerAvatar : item.buyerAvatar)" class="user-avatar">
-              {{ (item.buyerId == userStore.id ? item.sellerNickName : item.buyerNickName)?.charAt(0) }}
+            <!-- 头像逻辑：商品显示自己，订单显示对方 -->
+            <el-avatar :size="40" :src="getImageUrl(item.isOrder ? (item.buyerId == userStore.id ? item.sellerAvatar : item.buyerAvatar) : userStore.avatar)" class="user-avatar">
+              {{ (item.isOrder ? (item.buyerId == userStore.id ? item.sellerNickName : item.buyerNickName) : userStore.nickName)?.charAt(0) }}
             </el-avatar>
             <div class="user-meta">
               <div class="user-name">
-                {{ item.buyerId == userStore.id ? item.sellerNickName : item.buyerNickName }}
+                {{ item.isOrder ? (item.buyerId == userStore.id ? item.sellerNickName : item.buyerNickName) : (userStore.nickName || userStore.name) }}
               </div>
-              <div class="post-time">{{ item.createTime }} · 发布的宝贝</div>
+              <div class="post-time">{{ item.dynamicTime }} · {{ item.isOrder ? (item.buyerId == userStore.id ? '买入' : '卖出') : '发布的宝贝' }}</div>
             </div>
           </div>
           <!-- 交易状态标签 -->
@@ -45,11 +45,14 @@
           <div class="goods-detail">
             <div class="goods-title">{{ item.goodsTitle }}</div>
             <div class="trade-tags">
-               <span class="trade-tag location">
+               <span class="trade-tag location" v-if="item.isOrder">
                  <i class="el-icon-location-outline"></i> {{ item.tradeType === '1' ? (item.meetLocation || '约定地点面交') : '快递发货' }}
                </span>
-               <span class="trade-tag type">
+               <span class="trade-tag type" v-if="item.isOrder">
                  {{ item.buyerId == userStore.id ? '买入' : '卖出' }}
+               </span>
+               <span class="trade-tag type" v-else>
+                 发布
                </span>
             </div>
             <div class="goods-price">¥ <span class="price-num">{{ item.totalAmount }}</span></div>
@@ -57,7 +60,7 @@
         </div>
 
         <!-- 卡片底部：操作栏 -->
-        <div class="card-footer">
+        <div class="card-footer" v-if="item.isOrder">
           <div class="footer-tip">
              <i class="el-icon-chat-dot-round"></i> 
              {{ item.orderStatus === '0' ? '等待买家付款' : '对方信用良好' }}
@@ -87,6 +90,15 @@
 
             <el-button v-if="['0','3','4'].includes(item.orderStatus)" round size="small" type="text" class="btn-text" @click="handleDelete(item)">删除记录</el-button>
           </div>
+        </div>
+        <div class="card-footer" v-else>
+           <div class="footer-tip">
+             <i class="el-icon-info"></i> {{ item.orderStatus === 'goods_0' ? '正在售卖中' : (item.orderStatus === 'goods_3' ? '审核中' : '已入库') }}
+           </div>
+           <div class="action-group">
+             <el-button round size="small" @click="handleView(item)">查看详情</el-button>
+             <el-button round size="small" type="primary" @click="handleEditGoods(item)">编辑商品</el-button>
+           </div>
         </div>
       </div>
     </div>
@@ -151,6 +163,7 @@
 
 <script setup name="MyOrders">
 import { listOrder, delOrder, confirmReceive, updateOrder } from "@/api/market/order"
+import { listGoods } from "@/api/market/goods"
 import { addComment } from "@/api/market/comment"
 import useUserStore from '@/store/modules/user'
 
@@ -190,30 +203,64 @@ const reviewDialog = reactive({
 // 订单状态字典
 const { market_order_status } = proxy.useDict("market_order_status")
 
-/** 查询我的订单列表 */
-function getList() {
+/** 查询我的动态列表（合并订单与商品） */
+async function getList() {
   loading.value = true
   const userId = userStore.id
-  // 根据角色类型设置查询参数
-  if (roleType.value === 'buyer') {
-    queryParams.value.buyerId = userId
-    queryParams.value.sellerId = null
-  } else if (roleType.value === 'seller') {
-    queryParams.value.buyerId = null
-    queryParams.value.sellerId = userId
-  } else {
-    // 全部订单：买家或卖家都是当前用户
-    queryParams.value.buyerId = userId
-    queryParams.value.sellerId = userId
-  }
+  const userName = userStore.name
   
-  listOrder(queryParams.value).then(response => {
-    orderList.value = response.rows
-    total.value = response.total
+  try {
+    let combinedData = []
+    let ordersRows = []
+    let goodsRows = []
+
+    // 1. 获取订单数据
+    if (roleType.value === 'buyer') {
+      queryParams.value.buyerId = userId
+      queryParams.value.sellerId = null
+    } else if (roleType.value === 'seller') {
+      queryParams.value.buyerId = null
+      queryParams.value.sellerId = userId
+    } else {
+      queryParams.value.buyerId = userId
+      queryParams.value.sellerId = userId
+    }
+    const orderRes = await listOrder(queryParams.value)
+    ordersRows = orderRes.rows.map(item => ({
+      ...item,
+      isOrder: true,
+      dynamicTime: item.createTime
+    }))
+
+    // 2. 如果是“全部”或“我卖出的”，且是第一页，则注入用户发布的宝贝（未生成订单的）
+    if ((roleType.value === 'all' || roleType.value === 'seller') && queryParams.value.pageNum === 1) {
+      const goodsRes = await listGoods({ createBy: userName })
+      // 过滤掉已经在订单中显示的商品（逻辑：如果商品状态是已售'1'，通常已有订单，动态里以订单为准）
+      goodsRows = goodsRes.rows
+        .filter(g => g.goodsStatus !== '1') 
+        .map(item => ({
+          ...item,
+          isOrder: false,
+          dynamicTime: item.createTime,
+          // 适配卡片渲染字段
+          orderId: `g_${item.goodsId}`,
+          goodsImage: item.images?.split(',')[0],
+          totalAmount: item.price,
+          orderStatus: 'goods_' + item.goodsStatus
+        }))
+    }
+
+    combinedData = [...ordersRows, ...goodsRows]
+    // 按时间降序排序
+    combinedData.sort((a, b) => new Date(b.dynamicTime) - new Date(a.dynamicTime))
+    
+    orderList.value = combinedData
+    total.value = orderRes.total + goodsRows.length // 粗略计算，实际上分页逻辑会因合并变得复杂，此处暂作简单处理
     loading.value = false
-  }).catch(() => {
+  } catch (err) {
+    console.error(err)
     loading.value = false
-  })
+  }
 }
 
 /** 角色筛选变化 */
@@ -225,6 +272,12 @@ function switchRole(val) {
 
 /** 获取状态样式 */
 function getStatusClass(status) {
+  if (status?.startsWith('goods_')) {
+    const s = status.replace('goods_', '')
+    if (s === '0') return 'status-active'
+    if (s === '3') return 'status-pending'
+    return 'status-closed'
+  }
   if (['0'].includes(status)) return 'status-pending'
   if (['1', '2'].includes(status)) return 'status-active'
   if (['3', '5', '6'].includes(status)) return 'status-success'
@@ -242,7 +295,11 @@ function getImageUrl(url) {
 
 /** 获取状态文本 */
 function getStatusText(status) {
-  // 这里可以根据实际字典映射，或者简单硬编码
+  if (status?.startsWith('goods_')) {
+    const s = status.replace('goods_', '')
+    const gMap = { '0': '在售中', '1': '已售出', '2': '已下架', '3': '待审核' }
+    return gMap[s] || '未知'
+  }
   const map = {
     '0': '待付款', '1': '待发货', '2': '待收货', '3': '已完成',
     '4': '已取消', '5': '售后中', '6': '已退款'
@@ -268,9 +325,18 @@ function handleContact(row) {
   })
 }
 
-/** 查看订单详情 */
+/** 查看详情 (区分商品或订单) */
 function handleView(row) {
-  router.push('/market/order/detail/' + row.orderId)
+  if (row.isOrder) {
+    router.push('/market/order/detail/' + row.orderId)
+  } else {
+    router.push('/mall/detail/' + row.goodsId)
+  }
+}
+
+/** 编辑商品 */
+function handleEditGoods(row) {
+  router.push({ path: '/member/goods/edit/' + row.goodsId })
 }
 
 /** 确认收货 */

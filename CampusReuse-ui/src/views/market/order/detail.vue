@@ -144,8 +144,8 @@
               </el-button>
             </template>
 
-            <!-- 已完成状态 -->
-            <template v-if="orderInfo.orderStatus === '3'">
+            <!-- 已完成状态 - 只有买家可以再次购买 -->
+            <template v-if="orderInfo.orderStatus === '3' && isBuyer">
               <el-button type="primary" size="large" @click="goToGoods" style="width: 100%">
                 再次购买
               </el-button>

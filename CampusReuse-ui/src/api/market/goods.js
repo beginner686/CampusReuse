@@ -104,3 +104,20 @@ export function getMallGoodsDetail(goodsId) {
     method: 'get'
   })
 }
+
+// 查询商品统计数据
+export function getGoodsStatistical() {
+  return request({
+    url: '/market/goods/statistical',
+    method: 'get'
+  })
+}
+
+// 查询待审核商品列表
+export function listAuditGoods(query) {
+  return request({
+    url: '/market/goods/list',
+    method: 'get',
+    params: { ...query, auditStatus: '0' }
+  })
+}

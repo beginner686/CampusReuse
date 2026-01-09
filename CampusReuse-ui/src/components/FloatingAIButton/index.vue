@@ -61,18 +61,12 @@ const moveDistance = ref(0)
 // 悬浮球尺寸
 const ballSize = 60
 
-// 菜单项计算属性
+// 菜单项计算属性 - 只保留AI生成文案和AI估价
 const menuItems = computed(() => {
-  const baseItems = [
+  return [
     { key: 'generate', label: 'AI生成文案', icon: '✨', action: 'generate-copy' },
     { key: 'estimate', label: 'AI帮我估价', icon: '💰', action: 'estimate-price' }
   ]
-  
-  if (props.isAdmin) {
-    baseItems.push({ key: 'audit', label: 'AI审核', icon: '🔍', action: 'audit-batch' })
-  }
-  
-  return baseItems
 })
 
 // 初始化位置（屏幕右侧中部）

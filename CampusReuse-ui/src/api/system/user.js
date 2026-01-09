@@ -142,3 +142,11 @@ export function deptTreeSelect() {
     method: 'get'
   })
 }
+
+// 查询注册用户总数
+export function getUserCount() {
+  return request({
+    url: '/system/user/count',
+    method: 'get'
+  })
+}

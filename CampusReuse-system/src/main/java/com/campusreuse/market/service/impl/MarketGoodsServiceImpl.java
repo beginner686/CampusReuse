@@ -195,6 +195,16 @@ public class MarketGoodsServiceImpl implements IMarketGoodsService {
         return marketGoodsMapper.selectGoodsMallList(query);
     }
 
+    @Override
+    public int selectMarketGoodsCount(MarketGoods marketGoods) {
+        return marketGoodsMapper.selectMarketGoodsCount(marketGoods);
+    }
+
+    @Override
+    public java.util.List<java.util.Map<String, Object>> selectCategoryStatistical() {
+        return marketGoodsMapper.selectCategoryStatistical();
+    }
+
     /**
      * 查询商品大厅详情
      * 

@@ -1,6 +1,7 @@
 import { createWebHistory, createRouter } from 'vue-router'
 /* Layout */
 import Layout from '@/layout'
+import LayoutFront from '@/layout/LayoutFront'
 
 /**
  * Note: 路由配置项
@@ -57,22 +58,38 @@ export const constantRoutes = [
     component: () => import('@/views/error/401'),
     hidden: true
   },
+  // ========== 前台门户页面 (LayoutFront)  ==========
   {
-    path: '',
-    component: Layout,
+    path: '/',
+    component: LayoutFront,
+    hidden: true,
     redirect: '/index',
     children: [
       {
         path: '/index',
+        component: () => import('@/views/portal/index'),
+        name: 'PortalIndex',
+        meta: { title: '首页', icon: 'dashboard', affix: true }
+      }
+    ]
+  },
+  // ========== 后台管理页面 (Layout) ==========
+  {
+    path: '/admin',
+    component: Layout,
+    redirect: '/admin/index',
+    children: [
+      {
+        path: 'index',
         component: () => import('@/views/index'),
         name: 'Index',
-        meta: { title: '首页', icon: 'dashboard', affix: true }
+        meta: { title: '管理看板', icon: 'dashboard', affix: true }
       }
     ]
   },
   {
     path: '/user',
-    component: Layout,
+    component: LayoutFront,
     hidden: true,
     redirect: 'noredirect',
     children: [
@@ -87,7 +104,7 @@ export const constantRoutes = [
   // 个人中心-商品管理路由
   {
     path: '/member/goods',
-    component: Layout,
+    component: LayoutFront,
     hidden: true,
     children: [
       {
@@ -113,7 +130,7 @@ export const constantRoutes = [
   // 求购大厅
   {
     path: '/market/demand',
-    component: Layout,
+    component: LayoutFront,
     hidden: true,
     children: [
       {
@@ -121,6 +138,46 @@ export const constantRoutes = [
         component: () => import('@/views/market/demand/list'),
         name: 'DemandList',
         meta: { title: '求购大厅' }
+      },
+      {
+        path: 'publish',
+        component: () => import('@/views/market/demand/list'),
+        name: 'DemandPublish',
+        meta: { title: '发布求购', showPublishDialog: true }
+      }
+    ]
+  },
+  // 闲置大厅
+  {
+    path: '/market/goods',
+    component: LayoutFront,
+    hidden: true,
+    children: [
+      {
+        path: 'list',
+        component: () => import('@/views/market/goods/list'),
+        name: 'GoodsList',
+        meta: { title: '闲置大厅' }
+      },
+      {
+        path: 'publish',
+        component: () => import('@/views/market/goods/publish'),
+        name: 'GoodsPublishPage',
+        meta: { title: '发布闲置' }
+      }
+    ]
+  },
+  // 商品大厅详情页（全平台可见）
+  {
+    path: '/mall/detail/:goodsId(\\d+)',
+    component: LayoutFront,
+    hidden: true,
+    children: [
+      {
+        path: '',
+        component: () => import('@/views/market/goods/detail'),
+        name: 'MallGoodsDetail',
+        meta: { title: '商品详情', activeMenu: '/market/goods/list' }
       }
     ]
   }
@@ -128,25 +185,10 @@ export const constantRoutes = [
 
 // 动态路由，基于用户权限动态去加载
 export const dynamicRoutes = [
-  // 商品大厅详情页（需要登录才能访问）
-  {
-    path: '/mall/detail/:goodsId(\\d+)',
-    component: Layout,
-    hidden: true,
-    permissions: ['mall:goods:list'],
-    children: [
-      {
-        path: '',
-        component: () => import('@/views/market/goods/detail'),
-        name: 'MallGoodsDetail',
-        meta: { title: '商品详情', activeMenu: '/mall/goods-list' }
-      }
-    ]
-  },
   // 订单详情页（需要登录才能访问）
   {
     path: '/market/order/detail/:orderId(\\d+)',
-    component: Layout,
+    component: LayoutFront,
     hidden: true,
     permissions: ['mall:goods:list'],
     children: [

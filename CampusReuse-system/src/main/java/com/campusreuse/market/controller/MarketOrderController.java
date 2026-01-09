@@ -180,4 +180,32 @@ public class MarketOrderController extends BaseController {
         boolean isAgree = "1".equals(order.getOrderStatus());
         return toAjax(marketOrderService.processRefund(orderId, isAgree));
     }
+
+    /**
+     * 获取订单交易趋势统计
+     */
+    @GetMapping("/trend")
+    public AjaxResult getOrderTrend() {
+        java.util.Map<String, Object> data = new java.util.HashMap<>();
+        // 总成交额
+        data.put("tradeAmount", marketOrderService.selectTotalTradeAmount());
+
+        // 趋势数据
+        java.util.List<java.util.Map<String, Object>> trendList = marketOrderService.selectOrderTrendStatistical();
+        java.util.List<String> dateList = new java.util.ArrayList<>();
+        java.util.List<Long> orderList = new java.util.ArrayList<>();
+        java.util.List<java.math.BigDecimal> amountList = new java.util.ArrayList<>();
+
+        for (java.util.Map<String, Object> map : trendList) {
+            dateList.add(String.valueOf(map.get("day")));
+            orderList.add((Long) map.get("count"));
+            amountList.add((java.math.BigDecimal) map.get("amount"));
+        }
+
+        data.put("dateList", dateList);
+        data.put("orderList", orderList);
+        data.put("amountList", amountList);
+
+        return AjaxResult.success(data);
+    }
 }

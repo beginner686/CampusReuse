@@ -9,8 +9,7 @@ import com.campusreuse.market.domain.MarketOrder;
  * @author ruoyi
  * @date 2025-01-01
  */
-public interface MarketOrderMapper 
-{
+public interface MarketOrderMapper {
     /**
      * 查询订单
      * 
@@ -70,7 +69,7 @@ public interface MarketOrderMapper
     /**
      * 更新订单状态
      * 
-     * @param orderId 订单ID
+     * @param orderId     订单ID
      * @param orderStatus 订单状态
      * @return 结果
      */
@@ -79,10 +78,23 @@ public interface MarketOrderMapper
     /**
      * 更新支付状态
      * 
-     * @param orderId 订单ID
+     * @param orderId   订单ID
      * @param payStatus 支付状态
      * @return 结果
      */
     public int updatePayStatus(Long orderId, String payStatus);
-}
 
+    /**
+     * 查询总成交金额
+     * 
+     * @return 总金额
+     */
+    public java.math.BigDecimal selectTotalTradeAmount();
+
+    /**
+     * 查询订单趋势统计（近7日）
+     * 
+     * @return 统计列表
+     */
+    public java.util.List<java.util.Map<String, Object>> selectOrderTrendStatistical();
+}
