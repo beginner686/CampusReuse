@@ -198,8 +198,9 @@
 </template>
 
 <script setup name="MarketGoods">
-import { listGoods, getGoods, delGoods, addGoods, updateGoods, auditGoods, exportGoods } from "@/api/market/goods"
+import { listGoods, getGoods, delGoods, addGoods, updateGoods, auditGoods, exportGoods, batchAuditGoods } from "@/api/market/goods"
 import { getCategoryTree } from "@/api/market/category"
+import eventBus from '@/utils/eventBus'
 
 const { proxy } = getCurrentInstance()
 
@@ -362,11 +363,41 @@ function handleExport() {
   }, `goods_${new Date().getTime()}.xlsx`)
 }
 
+/** 批量 AI 审核 */
+function handleBatchAiAudit() {
+  if (!ids.value || ids.value.length === 0) {
+    proxy.$modal.msgError("请先在表格中勾选需要审核的商品！")
+    return
+  }
+  
+  proxy.$modal.confirm('确认要让 AI 对选中的 ' + ids.value.length + ' 个商品进行批量审核吗？').then(function() {
+    const loading = proxy.$loading({
+      lock: true,
+      text: "🤖 正在批量请求 AI 判官...",
+      background: "rgba(0, 0, 0, 0.7)",
+    })
+    
+    return batchAuditGoods(ids.value).then(response => {
+      loading.close()
+      proxy.$modal.msgSuccess(response.msg)
+      getList()
+    }).catch(() => {
+      loading.close()
+    })
+  }).catch(() => {})
+}
+
 onMounted(() => {
   getList()
   getCategoryTree().then(response => {
     categoryTree.value = response.data
   })
+  // 监听批量审核事件
+  eventBus.on('ai-audit', handleBatchAiAudit)
+})
+
+onUnmounted(() => {
+  eventBus.off('ai-audit', handleBatchAiAudit)
 })
 </script>
 

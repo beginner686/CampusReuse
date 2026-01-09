@@ -399,10 +399,17 @@ function handleAIGenerate() {
     categoryName = findCategory(categoryTree.value, publishForm.value.categoryId) || "其他"
   }
   
+  const loading = proxy.$loading({
+    lock: true,
+    text: "✨ AI 正在为您生成文案，请稍等...",
+    background: "rgba(0, 0, 0, 0.7)",
+  })
+
   generateAssist({
     keyword: publishForm.value.goodsTitle,
     category: categoryName
   }).then(response => {
+    loading.close()
     const data = response.data
     if (data) {
       // 填充描述
@@ -420,6 +427,7 @@ function handleAIGenerate() {
     }
     aiGenerating.value = false
   }).catch(() => {
+    loading.close()
     aiGenerating.value = false
   })
 }
@@ -449,11 +457,18 @@ function handleAIEstimate() {
     categoryName = findCategory(categoryTree.value, publishForm.value.categoryId) || "其他"
   }
   
+  const loading = proxy.$loading({
+    lock: true,
+    text: "💰 AI 正在查询全网价格为您估价，请稍等...",
+    background: "rgba(0, 0, 0, 0.7)",
+  })
+
   estimatePrice({
     keyword: publishForm.value.goodsTitle,
     category: categoryName,
     condition: "九成新"
   }).then(response => {
+    loading.close()
     const data = response.data
     if (data) {
       let message = "AI 估价结果："
@@ -475,6 +490,7 @@ function handleAIEstimate() {
     }
     aiEstimating.value = false
   }).catch(() => {
+    loading.close()
     aiEstimating.value = false
   })
 }

@@ -23,6 +23,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="userNickName"    column="user_nick_name"    />
         <result property="userAvatar"      column="user_avatar"       />
         <result property="goodsTitle"       column="goods_title"       />
+        <result property="demandTitle"      column="demand_title"      />
     </resultMap>
 
     <sql id="selectMarketCommentVo">
@@ -30,10 +31,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                c.like_count, c.status, c.del_flag, c.create_by, c.create_time, c.update_by, c.update_time,
                u.nick_name as user_nick_name,
                u.avatar as user_avatar,
-               g.goods_title
+               g.goods_title,
+               d.title as demand_title
         from market_comment c
         left join sys_user u on c.user_id = u.user_id
         left join market_goods g on c.goods_id = g.goods_id
+        left join market_demand d on c.demand_id = d.demand_id
     </sql>
 
     <select id="selectMarketCommentList" parameterType="MarketComment" resultMap="MarketCommentResult">
@@ -45,6 +48,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <if test="userId != null "> and c.user_id = #{userId}</if>
             <if test="parentId != null "> and c.parent_id = #{parentId}</if>
             <if test="status != null and status != ''"> and c.status = #{status}</if>
+            <if test="commentType == 'goods'"> and (c.goods_id is not null and c.goods_id != 0)</if>
+            <if test="commentType == 'demand'"> and (c.demand_id is not null and c.demand_id != 0)</if>
         </where>
         order by c.create_time desc
     </select>

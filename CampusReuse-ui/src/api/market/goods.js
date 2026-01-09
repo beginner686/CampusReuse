@@ -77,6 +77,15 @@ export function exportGoods(query) {
   })
 }
 
+// 批量 AI 审核
+export function batchAuditGoods(goodsIds) {
+  return request({
+    url: '/market/ai/audit/batch',
+    method: 'post',
+    data: goodsIds
+  })
+}
+
 // ============ 商品大厅接口（面向学生用户） ============
 
 // 查询商品大厅列表（仅已上架已审核的商品）

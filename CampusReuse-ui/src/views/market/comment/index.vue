@@ -15,6 +15,11 @@
       </el-form-item>
     </el-form>
 
+    <el-tabs v-model="activeTab" @tab-click="handleTabClick" class="mb10">
+      <el-tab-pane label="商品评论" name="goods"></el-tab-pane>
+      <el-tab-pane label="求购留言" name="demand"></el-tab-pane>
+    </el-tabs>
+
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
         <el-button
@@ -40,17 +45,23 @@
 
     <el-table v-loading="loading" :data="commentList" @selection-change="handleSelectionChange">
       <el-table-column type="selection" width="55" align="center" />
-      <el-table-column label="评论ID" align="center" prop="commentId" width="80" />
-      <el-table-column label="商品标题" align="center" prop="goodsTitle" :show-overflow-tooltip="true" min-width="150" />
-      <el-table-column label="用户" align="center" prop="userNickName" width="100" />
-      <el-table-column label="评论内容" align="center" prop="content" :show-overflow-tooltip="true" min-width="200" />
-      <el-table-column label="评分" align="center" prop="rating" width="80">
+      <el-table-column :label="activeTab === 'goods' ? '商品ID' : '求购ID'" align="center" width="80">
         <template #default="scope">
-          <el-rate v-model="scope.row.rating" disabled show-score text-color="#ff9900" />
+          <span v-if="activeTab === 'goods'">{{ scope.row.goodsId }}</span>
+          <span v-else>{{ scope.row.demandId }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="点赞数" align="center" prop="likeCount" width="80" />
-      <el-table-column label="创建时间" align="center" prop="createTime" width="160">
+      <el-table-column label="用户ID" align="center" prop="userId" width="80" />
+      <el-table-column :label="activeTab === 'goods' ? '商品标题' : '求购标题'" align="center" :show-overflow-tooltip="true" min-width="150">
+        <template #default="scope">
+          <span>{{ activeTab === 'goods' ? scope.row.goodsTitle : scope.row.demandTitle }}</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="用户" align="center" prop="userNickName" width="100" />
+      <el-table-column label="评论内容" align="center" prop="content" :show-overflow-tooltip="true" min-width="200" />
+
+
+      <el-table-column label="评论时间" align="center" prop="createTime" width="160">
         <template #default="scope">
           <span>{{ parseTime(scope.row.createTime) }}</span>
         </template>
@@ -74,14 +85,14 @@
     <!-- 查看评论详情对话框 -->
     <el-dialog title="评论详情" v-model="viewOpen" width="600px" append-to-body>
       <el-descriptions :column="1" border>
-        <el-descriptions-item label="商品标题">{{ viewForm.goodsTitle }}</el-descriptions-item>
-        <el-descriptions-item label="评论用户">{{ viewForm.userNickName }}</el-descriptions-item>
-        <el-descriptions-item label="评分">
-          <el-rate v-model="viewForm.rating" disabled show-score text-color="#ff9900" />
+        <el-descriptions-item :label="activeTab === 'goods' ? '商品标题' : '求购标题'">
+          {{ activeTab === 'goods' ? viewForm.goodsTitle : viewForm.demandTitle }}
         </el-descriptions-item>
+        <el-descriptions-item label="评论用户">{{ viewForm.userNickName }}</el-descriptions-item>
+
         <el-descriptions-item label="评论内容">{{ viewForm.content }}</el-descriptions-item>
-        <el-descriptions-item label="点赞数">{{ viewForm.likeCount }}</el-descriptions-item>
-        <el-descriptions-item label="创建时间">{{ parseTime(viewForm.createTime) }}</el-descriptions-item>
+
+        <el-descriptions-item label="评论时间">{{ parseTime(viewForm.createTime) }}</el-descriptions-item>
       </el-descriptions>
       <template #footer>
         <div class="dialog-footer">
@@ -98,6 +109,7 @@ import { listComment, getComment, delComment } from "@/api/market/comment"
 const { proxy } = getCurrentInstance()
 
 const commentList = ref([])
+const activeTab = ref('goods')
 const viewOpen = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
@@ -112,6 +124,7 @@ const queryParams = ref({
   pageNum: 1,
   pageSize: 10,
   goodsId: null,
+  commentType: 'goods'
 })
 
 /** 查询评论列表 */
@@ -128,6 +141,12 @@ function getList() {
 function handleQuery() {
   queryParams.value.pageNum = 1
   getList()
+}
+
+/** Tab 切换 */
+function handleTabClick(tab) {
+  queryParams.value.commentType = tab.props.name
+  handleQuery()
 }
 
 /** 重置按钮操作 */

@@ -64,6 +64,12 @@ public class MarketComment extends BaseEntity {
     /** 商品标题（查询字段） */
     private String goodsTitle;
 
+    /** 求购标题（查询字段） */
+    private String demandTitle;
+
+    /** 查询类型（goods=商品评论, demand=求购留言） */
+    private String commentType;
+
     public void setCommentId(Long commentId) {
         this.commentId = commentId;
     }
@@ -174,6 +180,22 @@ public class MarketComment extends BaseEntity {
 
     public void setGoodsTitle(String goodsTitle) {
         this.goodsTitle = goodsTitle;
+    }
+
+    public String getDemandTitle() {
+        return demandTitle;
+    }
+
+    public void setDemandTitle(String demandTitle) {
+        this.demandTitle = demandTitle;
+    }
+
+    public String getCommentType() {
+        return commentType;
+    }
+
+    public void setCommentType(String commentType) {
+        this.commentType = commentType;
     }
 
     @Override

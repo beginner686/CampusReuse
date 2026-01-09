@@ -41,7 +41,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['generate', 'estimate', 'audit'])
+const emit = defineEmits(['generate-copy', 'estimate-price', 'audit-batch'])
 
 // 位置状态
 const position = reactive({
@@ -64,12 +64,12 @@ const ballSize = 60
 // 菜单项计算属性
 const menuItems = computed(() => {
   const baseItems = [
-    { key: 'generate', label: 'AI生成文案', icon: '✨', action: 'generate' },
-    { key: 'estimate', label: 'AI帮我估价', icon: '💰', action: 'estimate' }
+    { key: 'generate', label: 'AI生成文案', icon: '✨', action: 'generate-copy' },
+    { key: 'estimate', label: 'AI帮我估价', icon: '💰', action: 'estimate-price' }
   ]
   
   if (props.isAdmin) {
-    baseItems.push({ key: 'audit', label: 'AI审核', icon: '🔍', action: 'audit' })
+    baseItems.push({ key: 'audit', label: 'AI审核', icon: '🔍', action: 'audit-batch' })
   }
   
   return baseItems

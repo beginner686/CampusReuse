@@ -1,8 +1,10 @@
 package com.campusreuse.market.controller;
 
+import java.util.List;
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONObject;
 import com.campusreuse.common.ai.IAIService;
+import com.campusreuse.market.domain.MarketGoods;
 import com.campusreuse.common.core.controller.BaseController;
 import com.campusreuse.common.core.domain.AjaxResult;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +21,9 @@ public class MarketAIController extends BaseController {
 
     @Autowired
     private IAIService aiService;
+
+    @Autowired
+    private com.campusreuse.market.service.IMarketGoodsService marketGoodsService;
 
     /**
      * 生成商品文案
@@ -94,5 +99,38 @@ public class MarketAIController extends BaseController {
         response.put("result", result);
         response.put("isCompliant", "合规".equals(result));
         return success(response);
+    }
+
+    /**
+     * 批量 AI 审核
+     */
+    @PostMapping("/audit/batch")
+    public AjaxResult batchAuditGoods(@RequestBody List<Long> goodsIds) {
+        if (goodsIds == null || goodsIds.isEmpty()) {
+            return error("请选择需审核的商品");
+        }
+
+        int successCount = 0;
+
+        for (Long id : goodsIds) {
+            MarketGoods goods = marketGoodsService.selectMarketGoodsById(id);
+            if (goods == null)
+                continue;
+
+            // 跳过已审核的
+            if (!"0".equals(goods.getAuditStatus())) {
+                continue;
+            }
+
+            String auditResult = aiService.auditContent(goods.getGoodsTitle(), goods.getGoodsDesc());
+            // 1:通过, 2:已拒绝
+            String status = "合规".equals(auditResult) ? "1" : "2";
+            String remark = "AI自动审核：" + auditResult;
+
+            marketGoodsService.auditGoods(id, status, remark);
+            successCount++;
+        }
+
+        return success("AI 批量审核完成，共处理 " + successCount + " 条数据");
     }
 }

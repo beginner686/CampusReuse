@@ -16,9 +16,9 @@
       v-if="showFloatingAI"
       :icon-url="aiIconUrl"
       :is-admin="isAdmin"
-      @generate="handleAIGenerate"
-      @estimate="handleAIEstimate"
-      @audit="handleAIAudit"
+      @generate-copy="handleAIGenerate"
+      @estimate-price="handleAIEstimate"
+      @audit-batch="handleAIAudit"
     />
   </div>
 </template>
