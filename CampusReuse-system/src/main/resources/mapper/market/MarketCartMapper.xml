@@ -18,6 +18,8 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="goodsImage"       column="goods_image"       />
         <result property="goodsPrice"      column="goods_price"        />
         <result property="goodsStatus"     column="goods_status"       />
+        <result property="sellerNickName" column="seller_nick_name"    />
+        <result property="sellerAvatar"   column="seller_avatar"       />
     </resultMap>
 
     <sql id="selectMarketCartVo">
@@ -26,9 +28,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                g.goods_title, g.price as goods_price, g.goods_status,
                case when g.images is not null and g.images != '' 
                     then substring_index(g.images, ',', 1) 
-                    else '' end as goods_image
+                    else '' end as goods_image,
+               u.nick_name as seller_nick_name,
+               u.avatar as seller_avatar
         from market_cart c
         left join market_goods g on c.goods_id = g.goods_id
+        left join sys_user u on g.seller_id = u.user_id
     </sql>
 
     <select id="selectMarketCartList" parameterType="MarketCart" resultMap="MarketCartResult">

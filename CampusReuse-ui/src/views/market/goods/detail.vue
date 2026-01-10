@@ -78,8 +78,8 @@
                 show-icon
                 style="margin-bottom: 10px"
               />
-              <el-button type="primary" size="large" @click="handleAddToCart" :disabled="goodsInfo.goodsStatus !== '0' || isOwnGoods">
-                <i class="el-icon-shopping-cart-full"></i> 加入购物车
+              <el-button :type="isInCart ? 'info' : 'primary'" size="large" @click="handleAddToCart" :disabled="goodsInfo.goodsStatus !== '0' || isOwnGoods || isInCart">
+                <i class="el-icon-shopping-cart-full"></i> {{ isInCart ? '已加入购物车' : '加入购物车' }}
               </el-button>
               <el-button size="large" @click="handleFavorite" :type="isFavorited ? 'danger' : ''">
                 <i class="el-icon-star-on"></i> {{ isFavorited ? '已收藏' : '收藏' }}
@@ -208,7 +208,7 @@
 import { getGoods, addGoods } from "@/api/market/goods"
 import { recordHistory } from "@/api/market/history"
 import { listComment, addComment, delComment, getCommentsByGoodsId } from "@/api/market/comment"
-import { addCart } from "@/api/market/cart"
+import { addCart, checkCart } from "@/api/market/cart"
 import { toggleFavorite, checkFavorite } from "@/api/market/favorite"
 import { createOrder } from "@/api/market/order"
 import { View, StarFilled, ArrowRight, ArrowDown } from '@element-plus/icons-vue'
@@ -231,6 +231,7 @@ const replyingTo = ref(null)      // 当前正在回复的评论ID
 const replyContent = ref('')      // 内联回复框内容
 const buying = ref(false)         // 防止重复点击购买按钮
 const buyDialogVisible = ref(false)  // 购买弹窗显示
+const isInCart = ref(false)          // 是否已加入购物车
 
 // 订单表单（包含收货信息）
 const orderForm = reactive({
@@ -301,6 +302,8 @@ function getGoodsInfo() {
     getComments()
     // 记录浏览历史
     recordHistory(goodsId)
+    // 检查购物车状态
+    checkCartStatus(goodsId)
     
 
     
@@ -336,12 +339,24 @@ function checkFavoriteStatus() {
   })
 }
 
+/** 检查购物车状态 */
+function checkCartStatus(goodsId) {
+  checkCart(goodsId).then(response => {
+    isInCart.value = response.data
+  }).catch(() => {
+    // 忽略错误，默认不在购物车中
+    isInCart.value = false
+  })
+}
+
 /** 添加到购物车 */
 function handleAddToCart() {
+  if (isInCart.value) return
   addCart({
     goodsId: goodsInfo.value.goodsId,
     quantity: 1
   }).then(() => {
+    isInCart.value = true
     proxy.$modal.msgSuccess('已添加到购物车')
   })
 }

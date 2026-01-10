@@ -72,6 +72,10 @@ public class MarketCommentServiceImpl implements IMarketCommentService {
         if (marketComment.getParentId() == null) {
             marketComment.setParentId(0L);
         }
+        // 如果评分未设置，默认为0（表示普通留言，非评价）
+        if (marketComment.getRating() == null) {
+            marketComment.setRating(0);
+        }
         // 如果是求购评论，goodsId可能为空，设置为0
         if (marketComment.getGoodsId() == null) {
             marketComment.setGoodsId(0L);

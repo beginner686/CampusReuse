@@ -11,8 +11,7 @@ import com.campusreuse.common.core.domain.BaseEntity;
  * @author ruoyi
  * @date 2025-01-01
  */
-public class MarketCart extends BaseEntity
-{
+public class MarketCart extends BaseEntity {
     private static final long serialVersionUID = 1L;
 
     /** 购物车ID */
@@ -45,109 +44,112 @@ public class MarketCart extends BaseEntity
     /** 商品状态（查询字段） */
     private String goodsStatus;
 
-    public void setCartId(Long cartId) 
-    {
+    /** 卖家昵称（查询字段） */
+    private String sellerNickName;
+
+    /** 卖家头像（查询字段） */
+    private String sellerAvatar;
+
+    public void setCartId(Long cartId) {
         this.cartId = cartId;
     }
 
-    public Long getCartId() 
-    {
+    public Long getCartId() {
         return cartId;
     }
 
-    public void setUserId(Long userId) 
-    {
+    public void setUserId(Long userId) {
         this.userId = userId;
     }
 
-    public Long getUserId() 
-    {
+    public Long getUserId() {
         return userId;
     }
 
-    public void setGoodsId(Long goodsId) 
-    {
+    public void setGoodsId(Long goodsId) {
         this.goodsId = goodsId;
     }
 
-    public Long getGoodsId() 
-    {
+    public Long getGoodsId() {
         return goodsId;
     }
 
-    public void setQuantity(Integer quantity) 
-    {
+    public void setQuantity(Integer quantity) {
         this.quantity = quantity;
     }
 
-    public Integer getQuantity() 
-    {
+    public Integer getQuantity() {
         return quantity;
     }
 
-    public void setDelFlag(String delFlag) 
-    {
+    public void setDelFlag(String delFlag) {
         this.delFlag = delFlag;
     }
 
-    public String getDelFlag() 
-    {
+    public String getDelFlag() {
         return delFlag;
     }
 
-    public String getGoodsTitle() 
-    {
+    public String getGoodsTitle() {
         return goodsTitle;
     }
 
-    public void setGoodsTitle(String goodsTitle) 
-    {
+    public void setGoodsTitle(String goodsTitle) {
         this.goodsTitle = goodsTitle;
     }
 
-    public String getGoodsImage() 
-    {
+    public String getGoodsImage() {
         return goodsImage;
     }
 
-    public void setGoodsImage(String goodsImage) 
-    {
+    public void setGoodsImage(String goodsImage) {
         this.goodsImage = goodsImage;
     }
 
-    public java.math.BigDecimal getGoodsPrice() 
-    {
+    public java.math.BigDecimal getGoodsPrice() {
         return goodsPrice;
     }
 
-    public void setGoodsPrice(java.math.BigDecimal goodsPrice) 
-    {
+    public void setGoodsPrice(java.math.BigDecimal goodsPrice) {
         this.goodsPrice = goodsPrice;
     }
 
-    public String getGoodsStatus() 
-    {
+    public String getGoodsStatus() {
         return goodsStatus;
     }
 
-    public void setGoodsStatus(String goodsStatus) 
-    {
+    public void setGoodsStatus(String goodsStatus) {
         this.goodsStatus = goodsStatus;
+    }
+
+    public String getSellerNickName() {
+        return sellerNickName;
+    }
+
+    public void setSellerNickName(String sellerNickName) {
+        this.sellerNickName = sellerNickName;
+    }
+
+    public String getSellerAvatar() {
+        return sellerAvatar;
+    }
+
+    public void setSellerAvatar(String sellerAvatar) {
+        this.sellerAvatar = sellerAvatar;
     }
 
     @Override
     public String toString() {
-        return new ToStringBuilder(this,ToStringStyle.MULTI_LINE_STYLE)
-            .append("cartId", getCartId())
-            .append("userId", getUserId())
-            .append("goodsId", getGoodsId())
-            .append("quantity", getQuantity())
-            .append("delFlag", getDelFlag())
-            .append("createBy", getCreateBy())
-            .append("createTime", getCreateTime())
-            .append("updateBy", getUpdateBy())
-            .append("updateTime", getUpdateTime())
-            .toString();
+        return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
+                .append("cartId", getCartId())
+                .append("userId", getUserId())
+                .append("goodsId", getGoodsId())
+                .append("quantity", getQuantity())
+                .append("delFlag", getDelFlag())
+                .append("createBy", getCreateBy())
+                .append("createTime", getCreateTime())
+                .append("updateBy", getUpdateBy())
+                .append("updateTime", getUpdateTime())
+                .toString();
     }
 }
-

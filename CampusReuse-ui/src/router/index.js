@@ -147,7 +147,7 @@ export const constantRoutes = [
       }
     ]
   },
-  // 闲置大厅
+  // 闲置大厅 (前台用户页面)
   {
     path: '/market/goods',
     component: LayoutFront,

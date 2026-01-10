@@ -9,8 +9,7 @@ import com.campusreuse.market.domain.MarketCart;
  * @author ruoyi
  * @date 2025-01-01
  */
-public interface IMarketCartService 
-{
+public interface IMarketCartService {
     /**
      * 查询购物车
      * 
@@ -62,9 +61,9 @@ public interface IMarketCartService
     /**
      * 添加商品到购物车
      * 
-     * @param goodsId 商品ID
+     * @param goodsId  商品ID
      * @param quantity 数量
-     * @param userId 用户ID
+     * @param userId   用户ID
      * @return 结果
      */
     public int addToCart(Long goodsId, Integer quantity, Long userId);
@@ -72,7 +71,7 @@ public interface IMarketCartService
     /**
      * 更新购物车商品数量
      * 
-     * @param cartId 购物车ID
+     * @param cartId   购物车ID
      * @param quantity 数量
      * @return 结果
      */
@@ -85,6 +84,13 @@ public interface IMarketCartService
      * @return 结果
      */
     public int clearCart(Long userId);
+
+    /**
+     * 检查商品是否在购物车中
+     * 
+     * @param goodsId 商品ID
+     * @param userId  用户ID
+     * @return true如果商品在购物车中
+     */
+    public boolean isGoodsInCart(Long goodsId, Long userId);
 }
-
-

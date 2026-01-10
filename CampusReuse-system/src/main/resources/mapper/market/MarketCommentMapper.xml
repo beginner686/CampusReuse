@@ -74,6 +74,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
             <!-- 新增：仅查询评价（评分大于0且是顶级评论），过滤掉普通留言和回复 -->
             <if test="params.onlyReview != null and params.onlyReview">
                 and c.rating > 0 and (c.parent_id is null or c.parent_id = 0)
+                and (c.demand_id is null or c.demand_id = 0)
             </if>
         </where>
         order by c.create_time desc

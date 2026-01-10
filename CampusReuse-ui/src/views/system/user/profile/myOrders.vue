@@ -19,7 +19,7 @@
         <div class="card-header">
           <div class="user-info">
             <!-- 头像逻辑：商品显示自己，订单显示对方 -->
-            <el-avatar :size="40" :src="getImageUrl(item.isOrder ? (item.buyerId == userStore.id ? item.sellerAvatar : item.buyerAvatar) : userStore.avatar)" class="user-avatar">
+            <el-avatar :size="40" :src="item.isOrder ? getImageUrl(item.buyerId == userStore.id ? item.sellerAvatar : item.buyerAvatar) : userStore.avatar" class="user-avatar">
               {{ (item.isOrder ? (item.buyerId == userStore.id ? item.sellerNickName : item.buyerNickName) : userStore.nickName)?.charAt(0) }}
             </el-avatar>
             <div class="user-meta">

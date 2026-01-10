@@ -29,8 +29,7 @@ import com.campusreuse.common.core.page.TableDataInfo;
  */
 @RestController
 @RequestMapping("/market/cart")
-public class MarketCartController extends BaseController
-{
+public class MarketCartController extends BaseController {
     @Autowired
     private IMarketCartService marketCartService;
 
@@ -38,8 +37,7 @@ public class MarketCartController extends BaseController
      * 查询购物车列表
      */
     @GetMapping("/list")
-    public TableDataInfo list(MarketCart marketCart)
-    {
+    public TableDataInfo list(MarketCart marketCart) {
         startPage();
         // 只查询当前用户的购物车
         marketCart.setUserId(getUserId());
@@ -53,8 +51,7 @@ public class MarketCartController extends BaseController
     @PreAuthorize("@ss.hasPermi('market:cart:export')")
     @Log(title = "购物车", businessType = BusinessType.EXPORT)
     @PostMapping("/export")
-    public void export(HttpServletResponse response, MarketCart marketCart)
-    {
+    public void export(HttpServletResponse response, MarketCart marketCart) {
         List<MarketCart> list = marketCartService.selectMarketCartList(marketCart);
         ExcelUtil<MarketCart> util = new ExcelUtil<MarketCart>(MarketCart.class);
         util.exportExcel(response, list, "购物车数据");
@@ -64,8 +61,7 @@ public class MarketCartController extends BaseController
      * 获取购物车详细信息
      */
     @GetMapping(value = "/{cartId}")
-    public AjaxResult getInfo(@PathVariable("cartId") Long cartId)
-    {
+    public AjaxResult getInfo(@PathVariable("cartId") Long cartId) {
         return success(marketCartService.selectMarketCartById(cartId));
     }
 
@@ -74,8 +70,7 @@ public class MarketCartController extends BaseController
      */
     @Log(title = "购物车", businessType = BusinessType.INSERT)
     @PostMapping
-    public AjaxResult add(@RequestBody MarketCart marketCart)
-    {
+    public AjaxResult add(@RequestBody MarketCart marketCart) {
         marketCart.setUserId(getUserId());
         marketCart.setCreateBy(getUsername());
         Integer quantity = marketCart.getQuantity() != null ? marketCart.getQuantity() : 1;
@@ -87,8 +82,7 @@ public class MarketCartController extends BaseController
      */
     @Log(title = "购物车", businessType = BusinessType.UPDATE)
     @PutMapping
-    public AjaxResult edit(@RequestBody MarketCart marketCart)
-    {
+    public AjaxResult edit(@RequestBody MarketCart marketCart) {
         marketCart.setUpdateBy(getUsername());
         return toAjax(marketCartService.updateMarketCart(marketCart));
     }
@@ -97,8 +91,7 @@ public class MarketCartController extends BaseController
      * 更新购物车数量
      */
     @PutMapping("/quantity/{cartId}")
-    public AjaxResult updateQuantity(@PathVariable("cartId") Long cartId, @RequestBody MarketCart marketCart)
-    {
+    public AjaxResult updateQuantity(@PathVariable("cartId") Long cartId, @RequestBody MarketCart marketCart) {
         return toAjax(marketCartService.updateQuantity(cartId, marketCart.getQuantity()));
     }
 
@@ -107,8 +100,7 @@ public class MarketCartController extends BaseController
      */
     @Log(title = "购物车", businessType = BusinessType.DELETE)
     @DeleteMapping("/{cartIds}")
-    public AjaxResult remove(@PathVariable Long[] cartIds)
-    {
+    public AjaxResult remove(@PathVariable Long[] cartIds) {
         return toAjax(marketCartService.deleteMarketCartByIds(cartIds));
     }
 
@@ -117,10 +109,16 @@ public class MarketCartController extends BaseController
      */
     @Log(title = "购物车", businessType = BusinessType.DELETE)
     @PostMapping("/clear")
-    public AjaxResult clearCart()
-    {
+    public AjaxResult clearCart() {
         return toAjax(marketCartService.clearCart(getUserId()));
     }
+
+    /**
+     * 检查商品是否在购物车中
+     */
+    @GetMapping("/check/{goodsId}")
+    public AjaxResult checkInCart(@PathVariable("goodsId") Long goodsId) {
+        boolean inCart = marketCartService.isGoodsInCart(goodsId, getUserId());
+        return success(inCart);
+    }
 }
-
-

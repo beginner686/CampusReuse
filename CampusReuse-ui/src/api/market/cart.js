@@ -71,4 +71,10 @@ export function exportCart(query) {
   })
 }
 
-
+// 检查商品是否在购物车中
+export function checkCart(goodsId) {
+  return request({
+    url: '/market/cart/check/' + goodsId,
+    method: 'get'
+  })
+}

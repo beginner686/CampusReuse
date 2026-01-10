@@ -65,6 +65,9 @@
                <el-tab-pane label="我的评价" name="myReviews">
                   <myReviews />
                </el-tab-pane>
+               <el-tab-pane label="我的购物车" name="myCart">
+                  <myCart />
+               </el-tab-pane>
                <el-tab-pane label="售后服务" name="myRefunds">
                   <myRefunds />
                </el-tab-pane>
@@ -93,6 +96,7 @@ import myMessage from "./myMessage"
 import myDemand from "./myDemand"
 import myReviews from "./myReviews"
 import myRefunds from "./myRefunds"
+import myCart from "./myCart"
 import { getUserProfile } from "@/api/system/user"
 
 const route = useRoute()

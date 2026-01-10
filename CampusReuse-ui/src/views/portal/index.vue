@@ -172,6 +172,7 @@ import {
 import { listMallGoods } from '@/api/market/goods'
 import { listDemand } from '@/api/market/demand'
 import { listCategory } from '@/api/market/category'
+import { listPublicNotice } from '@/api/system/notice'
 import banner1 from '@/assets/banner/banner1.png'
 import banner2 from '@/assets/banner/banner2.png'
 
@@ -185,14 +186,23 @@ const banners = [
   { url: 'https://images.unsplash.com/photo-1541339907198-e08756ebafe1?auto=format&fit=crop&q=80&w=1400', title: '毕业带不走', subtitle: '给心爱的物品找个校内新主人', showText: true }
 ]
 
-// 2. 公告数据
-const notices = [
-  '提醒：谨防线下交易诈骗，大额交易请在公共区域进行',
-  '新功能：AI 智能估价系统上线，快来体验吧！',
-  '本周优质校园摊位招募中，欢迎报名参加'
-]
+// 2. 公告数据（从后端获取）
+const notices = ref([
+  '提醒：谨防线下交易诈骗，大额交易请在公共区域进行', // 默认公告
+])
 const activeNoticeIndex = ref(0)
 let noticeTimer = null
+
+// 获取公告列表
+const getNotices = () => {
+  listPublicNotice().then(res => {
+    if (res.data && res.data.length > 0) {
+      notices.value = res.data.map(item => item.noticeTitle)
+    }
+  }).catch(() => {
+    // 获取失败时保留默认公告
+  })
+}
 
 // 3. 分类导航数据
 const categoryList = ref([])
@@ -276,8 +286,11 @@ onMounted(() => {
   getHotGoods()
   getRecentRequests()
   getCategories()
+  getNotices()  // 获取后端公告
   noticeTimer = setInterval(() => {
-    activeNoticeIndex.value = (activeNoticeIndex.value + 1) % notices.length
+    if (notices.value.length > 0) {
+      activeNoticeIndex.value = (activeNoticeIndex.value + 1) % notices.value.length
+    }
   }, 5000)
 })
 

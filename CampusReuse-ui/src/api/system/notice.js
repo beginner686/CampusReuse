@@ -42,3 +42,11 @@ export function delNotice(noticeId) {
     method: 'delete'
   })
 }
+
+// 查询公开公告列表（首页使用，无需权限）
+export function listPublicNotice() {
+  return request({
+    url: '/system/notice/public',
+    method: 'get'
+  })
+}
