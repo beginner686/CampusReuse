@@ -56,10 +56,19 @@
                   </div>
                 </el-col>
                 <el-col :span="12">
-                  <div class="meta-item">
-                    <span class="label">联系方式：</span>
-                    <span>{{ goodsInfo.contactWay || '未提供' }}</span>
-                  </div>
+                    <div class="meta-item flex-between">
+                      <div>
+                        <span class="label">联系方式：</span>
+                        <span>{{ maskPhone(goodsInfo.contactWay) || '未提供' }}</span>
+                      </div>
+                      <el-button 
+                        v-if="!isOwnGoods" 
+                        type="primary" 
+                        link 
+                        icon="ChatDotRound"
+                        @click="handleContactSeller"
+                      >私信联系</el-button>
+                    </div>
                 </el-col>
               </el-row>
               <!-- 浏览和收藏统计 -->
@@ -135,11 +144,12 @@
             />
           </el-form-item>
           <el-form-item>
-            <el-button type="primary" @click="handleSubmitComment">提交评论</el-button>
+            <el-button type="primary" :loading="commentLoading" @click="handleSubmitComment">提交评论</el-button>
           </el-form-item>
         </el-form>
 
         <div class="comment-list">
+          <el-empty v-if="topLevelComments.length === 0" description="暂无评论，快来抢沙发吧~" />
           <!-- 只显示顶级评论 -->
           <div v-for="comment in topLevelComments" :key="comment.commentId" class="comment-item">
             <div class="comment-header">
@@ -211,8 +221,9 @@ import { listComment, addComment, delComment, getCommentsByGoodsId } from "@/api
 import { addCart, checkCart } from "@/api/market/cart"
 import { toggleFavorite, checkFavorite } from "@/api/market/favorite"
 import { createOrder } from "@/api/market/order"
-import { View, StarFilled, ArrowRight, ArrowDown } from '@element-plus/icons-vue'
+import { View, StarFilled, ArrowRight, ArrowDown, ChatDotRound } from '@element-plus/icons-vue'
 import useUserStore from '@/store/modules/user'
+import { maskPhone } from "@/utils/mask"
 
 const { proxy } = getCurrentInstance()
 const route = useRoute()
@@ -232,6 +243,7 @@ const replyContent = ref('')      // 内联回复框内容
 const buying = ref(false)         // 防止重复点击购买按钮
 const buyDialogVisible = ref(false)  // 购买弹窗显示
 const isInCart = ref(false)          // 是否已加入购物车
+const commentLoading = ref(false)    // 评论发表加载状态
 
 // 订单表单（包含收货信息）
 const orderForm = reactive({
@@ -291,19 +303,21 @@ function getGoodsInfo() {
   const goodsId = route.params.goodsId
   loading.value = true
   getGoods(goodsId).then(response => {
-    goodsInfo.value = response.data
-    if (goodsInfo.value.images) {
-      // 拆分并添加baseUrl前缀
-      imageList.value = goodsInfo.value.images.split(',').map(img => getFullImageUrl(img))
-      currentImage.value = imageList.value[0]
+    if (response.data) {
+      goodsInfo.value = response.data
+      if (goodsInfo.value.images) {
+        // 拆分并添加baseUrl前缀
+        imageList.value = goodsInfo.value.images.split(',').map(img => getFullImageUrl(img))
+        currentImage.value = imageList.value[0]
+      }
+      commentForm.goodsId = goodsId
+      checkFavoriteStatus()
+      getComments()
+      // 记录浏览历史
+      recordHistory(goodsId)
+      // 检查购物车状态
+      checkCartStatus(goodsId)
     }
-    commentForm.goodsId = goodsId
-    checkFavoriteStatus()
-    getComments()
-    // 记录浏览历史
-    recordHistory(goodsId)
-    // 检查购物车状态
-    checkCartStatus(goodsId)
     
 
     
@@ -432,12 +446,15 @@ function handleSubmitComment() {
     proxy.$modal.msgWarning('请输入评论内容')
     return
   }
+  commentLoading.value = true
   addComment(commentForm).then(() => {
     proxy.$modal.msgSuccess('评论成功')
     commentForm.content = ''
     commentForm.rating = 5
     commentForm.parentId = 0  // 重置parentId
     getComments()
+  }).finally(() => {
+    commentLoading.value = false
   })
 }
 
@@ -517,6 +534,23 @@ function handleDeleteComment(comment) {
   }).catch(() => {})
 }
 
+/** 私信联系卖家 */
+function handleContactSeller() {
+  if (!goodsInfo.value || !goodsInfo.value.sellerId) {
+    proxy.$modal.msgWarning('卖家信息不完整')
+    return
+  }
+  router.push({
+    path: '/user/profile',
+    query: {
+      activeTab: 'myMessage',
+      chatUserId: goodsInfo.value.sellerId,
+      chatUserName: goodsInfo.value.sellerNickName || '卖家',
+      chatUserAvatar: goodsInfo.value.sellerAvatar
+    }
+  })
+}
+
 onMounted(() => {
   getGoodsInfo()
 })
@@ -554,6 +588,12 @@ onMounted(() => {
 
     .meta-item {
       margin-bottom: 10px;
+
+      &.flex-between {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
 
       .label {
         color: #666;

@@ -83,10 +83,17 @@
           <span>{{ parseTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" width="250" class-name="small-padding fixed-width">
+      <el-table-column label="操作" align="center" width="220" class-name="small-padding fixed-width">
         <template #default="scope">
-          <el-button link type="primary" icon="View" @click="handleView(scope.row)">查看</el-button>
-          <el-button link type="primary" icon="Edit" @click="handleUpdateStatus(scope.row)" v-hasPermi="['market:goods:edit']">修改状态</el-button>
+          <el-button link type="primary" icon="View" @click="handleView(scope.row)">详情</el-button>
+          <el-button 
+            link 
+            type="warning" 
+            icon="CircleClose" 
+            @click="handleOffShelf(scope.row)" 
+            v-if="scope.row.goodsStatus === '0'"
+            v-hasPermi="['market:goods:edit']"
+          >下架</el-button>
           <el-button link type="primary" icon="Check" @click="handleAudit(scope.row)" v-hasPermi="['market:goods:audit']" v-if="scope.row.auditStatus === '0'">审核</el-button>
           <el-button link type="danger" icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['market:goods:remove']">删除</el-button>
         </template>
@@ -145,34 +152,6 @@
       </template>
     </el-dialog>
 
-    <!-- 修改状态对话框 -->
-    <el-dialog title="修改商品状态" v-model="statusOpen" width="500px" append-to-body>
-      <el-form ref="statusRef" :model="statusForm" label-width="100px">
-        <el-form-item label="商品标题">
-          <span>{{ statusForm.goodsTitle }}</span>
-        </el-form-item>
-        <el-form-item label="商品状态" prop="goodsStatus">
-          <el-radio-group v-model="statusForm.goodsStatus">
-            <el-radio value="0">在售</el-radio>
-            <el-radio value="1">已售</el-radio>
-            <el-radio value="2">下架</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item label="审核状态" prop="auditStatus">
-          <el-radio-group v-model="statusForm.auditStatus">
-            <el-radio value="0">待审核</el-radio>
-            <el-radio value="1">已通过</el-radio>
-            <el-radio value="2">已拒绝</el-radio>
-          </el-radio-group>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="submitStatus">确 定</el-button>
-          <el-button @click="statusOpen = false">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
 
     <!-- 审核对话框 -->
     <el-dialog title="商品审核" v-model="auditOpen" width="500px" append-to-body>
@@ -207,7 +186,6 @@ const { proxy } = getCurrentInstance()
 const goodsList = ref([])
 const categoryTree = ref([])
 const viewOpen = ref(false)
-const statusOpen = ref(false)
 const auditOpen = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
@@ -218,7 +196,6 @@ const total = ref(0)
 const title = ref("")
 
 const viewForm = ref({})
-const statusForm = ref({})
 
 const data = reactive({
   queryParams: {
@@ -296,31 +273,19 @@ function parseImages(images) {
   })
 }
 
-/** 修改状态 */
-function handleUpdateStatus(row) {
-  getGoods(row.goodsId).then(response => {
-    statusForm.value = {
-      goodsId: response.data.goodsId,
-      goodsTitle: response.data.goodsTitle,
-      goodsStatus: response.data.goodsStatus,
-      auditStatus: response.data.auditStatus
-    }
-    statusOpen.value = true
-  })
+/** 下架操作 */
+function handleOffShelf(row) {
+  proxy.$modal.confirm('确认要强制下架商品编号为"' + row.goodsId + '"的宝贝吗？').then(function() {
+    return updateGoods({
+      goodsId: row.goodsId,
+      goodsStatus: '2' // 状态 2 表示已下架
+    });
+  }).then(() => {
+    getList();
+    proxy.$modal.msgSuccess("下架成功");
+  }).catch(() => {});
 }
 
-/** 提交状态修改 */
-function submitStatus() {
-  updateGoods({
-    goodsId: statusForm.value.goodsId,
-    goodsStatus: statusForm.value.goodsStatus,
-    auditStatus: statusForm.value.auditStatus
-  }).then(() => {
-    proxy.$modal.msgSuccess("修改成功")
-    statusOpen.value = false
-    getList()
-  })
-}
 
 /** 审核按钮操作 */
 function handleAudit(row) {
@@ -373,7 +338,7 @@ function handleBatchAiAudit() {
   proxy.$modal.confirm('确认要让 AI 对选中的 ' + ids.value.length + ' 个商品进行批量审核吗？').then(function() {
     const loading = proxy.$loading({
       lock: true,
-      text: "🤖 正在批量请求 AI 判官...",
+      text: "AI 正在批量审核中，请稍等...",
       background: "rgba(0, 0, 0, 0.7)",
     })
     

@@ -12,8 +12,7 @@ import com.campusreuse.common.core.domain.BaseEntity;
  * @author ruoyi
  * @date 2025-01-01
  */
-public class MarketGoods extends BaseEntity
-{
+public class MarketGoods extends BaseEntity {
     private static final long serialVersionUID = 1L;
 
     /** 商品ID */
@@ -83,225 +82,197 @@ public class MarketGoods extends BaseEntity
     /** 卖家昵称（查询字段） */
     private String sellerNickName;
 
+    /** 卖家头像（查询字段） */
+    private String sellerAvatar;
+
     /** 分类名称（查询字段） */
     private String categoryName;
 
-    public void setGoodsId(Long goodsId) 
-    {
+    public void setGoodsId(Long goodsId) {
         this.goodsId = goodsId;
     }
 
-    public Long getGoodsId() 
-    {
+    public Long getGoodsId() {
         return goodsId;
     }
 
-    public void setGoodsTitle(String goodsTitle) 
-    {
+    public void setGoodsTitle(String goodsTitle) {
         this.goodsTitle = goodsTitle;
     }
 
-    public String getGoodsTitle() 
-    {
+    public String getGoodsTitle() {
         return goodsTitle;
     }
 
-    public void setGoodsDesc(String goodsDesc) 
-    {
+    public void setGoodsDesc(String goodsDesc) {
         this.goodsDesc = goodsDesc;
     }
 
-    public String getGoodsDesc() 
-    {
+    public String getGoodsDesc() {
         return goodsDesc;
     }
 
-    public void setCategoryId(Long categoryId) 
-    {
+    public void setCategoryId(Long categoryId) {
         this.categoryId = categoryId;
     }
 
-    public Long getCategoryId() 
-    {
+    public Long getCategoryId() {
         return categoryId;
     }
 
-    public void setPrice(BigDecimal price) 
-    {
+    public void setPrice(BigDecimal price) {
         this.price = price;
     }
 
-    public BigDecimal getPrice() 
-    {
+    public BigDecimal getPrice() {
         return price;
     }
 
-    public void setOriginalPrice(BigDecimal originalPrice) 
-    {
+    public void setOriginalPrice(BigDecimal originalPrice) {
         this.originalPrice = originalPrice;
     }
 
-    public BigDecimal getOriginalPrice() 
-    {
+    public BigDecimal getOriginalPrice() {
         return originalPrice;
     }
 
-    public void setImages(String images) 
-    {
+    public void setImages(String images) {
         this.images = images;
     }
 
-    public String getImages() 
-    {
+    public String getImages() {
         return images;
     }
 
-    public void setSellerId(Long sellerId) 
-    {
+    public void setSellerId(Long sellerId) {
         this.sellerId = sellerId;
     }
 
-    public Long getSellerId() 
-    {
+    public Long getSellerId() {
         return sellerId;
     }
 
-    public void setGoodsStatus(String goodsStatus) 
-    {
+    public void setGoodsStatus(String goodsStatus) {
         this.goodsStatus = goodsStatus;
     }
 
-    public String getGoodsStatus() 
-    {
+    public String getGoodsStatus() {
         return goodsStatus;
     }
 
-    public void setViewCount(Integer viewCount) 
-    {
+    public void setViewCount(Integer viewCount) {
         this.viewCount = viewCount;
     }
 
-    public Integer getViewCount() 
-    {
+    public Integer getViewCount() {
         return viewCount;
     }
 
-    public void setFavoriteCount(Integer favoriteCount) 
-    {
+    public void setFavoriteCount(Integer favoriteCount) {
         this.favoriteCount = favoriteCount;
     }
 
-    public Integer getFavoriteCount() 
-    {
+    public Integer getFavoriteCount() {
         return favoriteCount;
     }
 
-    public void setContactWay(String contactWay) 
-    {
+    public void setContactWay(String contactWay) {
         this.contactWay = contactWay;
     }
 
-    public String getContactWay() 
-    {
+    public String getContactWay() {
         return contactWay;
     }
 
-    public void setLocation(String location) 
-    {
+    public void setLocation(String location) {
         this.location = location;
     }
 
-    public String getLocation() 
-    {
+    public String getLocation() {
         return location;
     }
 
-    public void setIsNew(String isNew) 
-    {
+    public void setIsNew(String isNew) {
         this.isNew = isNew;
     }
 
-    public String getIsNew() 
-    {
+    public String getIsNew() {
         return isNew;
     }
 
-    public void setDelFlag(String delFlag) 
-    {
+    public void setDelFlag(String delFlag) {
         this.delFlag = delFlag;
     }
 
-    public String getDelFlag() 
-    {
+    public String getDelFlag() {
         return delFlag;
     }
 
-    public void setAuditStatus(String auditStatus) 
-    {
+    public void setAuditStatus(String auditStatus) {
         this.auditStatus = auditStatus;
     }
 
-    public String getAuditStatus() 
-    {
+    public String getAuditStatus() {
         return auditStatus;
     }
 
-    public void setAuditRemark(String auditRemark) 
-    {
+    public void setAuditRemark(String auditRemark) {
         this.auditRemark = auditRemark;
     }
 
-    public String getAuditRemark() 
-    {
+    public String getAuditRemark() {
         return auditRemark;
     }
 
-    public String getSellerNickName() 
-    {
+    public String getSellerNickName() {
         return sellerNickName;
     }
 
-    public void setSellerNickName(String sellerNickName) 
-    {
+    public void setSellerNickName(String sellerNickName) {
         this.sellerNickName = sellerNickName;
     }
 
-    public String getCategoryName() 
-    {
+    public void setSellerAvatar(String sellerAvatar) {
+        this.sellerAvatar = sellerAvatar;
+    }
+
+    public String getSellerAvatar() {
+        return sellerAvatar;
+    }
+
+    public String getCategoryName() {
         return categoryName;
     }
 
-    public void setCategoryName(String categoryName) 
-    {
+    public void setCategoryName(String categoryName) {
         this.categoryName = categoryName;
     }
 
     @Override
     public String toString() {
-        return new ToStringBuilder(this,ToStringStyle.MULTI_LINE_STYLE)
-            .append("goodsId", getGoodsId())
-            .append("goodsTitle", getGoodsTitle())
-            .append("goodsDesc", getGoodsDesc())
-            .append("categoryId", getCategoryId())
-            .append("price", getPrice())
-            .append("originalPrice", getOriginalPrice())
-            .append("images", getImages())
-            .append("sellerId", getSellerId())
-            .append("goodsStatus", getGoodsStatus())
-            .append("viewCount", getViewCount())
-            .append("favoriteCount", getFavoriteCount())
-            .append("contactWay", getContactWay())
-            .append("location", getLocation())
-            .append("isNew", getIsNew())
-            .append("delFlag", getDelFlag())
-            .append("auditStatus", getAuditStatus())
-            .append("auditRemark", getAuditRemark())
-            .append("createBy", getCreateBy())
-            .append("createTime", getCreateTime())
-            .append("updateBy", getUpdateBy())
-            .append("updateTime", getUpdateTime())
-            .append("remark", getRemark())
-            .toString();
+        return new ToStringBuilder(this, ToStringStyle.MULTI_LINE_STYLE)
+                .append("goodsId", getGoodsId())
+                .append("goodsTitle", getGoodsTitle())
+                .append("goodsDesc", getGoodsDesc())
+                .append("categoryId", getCategoryId())
+                .append("price", getPrice())
+                .append("originalPrice", getOriginalPrice())
+                .append("images", getImages())
+                .append("sellerId", getSellerId())
+                .append("goodsStatus", getGoodsStatus())
+                .append("viewCount", getViewCount())
+                .append("favoriteCount", getFavoriteCount())
+                .append("contactWay", getContactWay())
+                .append("location", getLocation())
+                .append("isNew", getIsNew())
+                .append("delFlag", getDelFlag())
+                .append("auditStatus", getAuditStatus())
+                .append("auditRemark", getAuditRemark())
+                .append("createBy", getCreateBy())
+                .append("createTime", getCreateTime())
+                .append("updateBy", getUpdateBy())
+                .append("updateTime", getUpdateTime())
+                .append("remark", getRemark())
+                .toString();
     }
 }
-

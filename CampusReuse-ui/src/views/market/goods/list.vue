@@ -148,8 +148,8 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="cancelPublish">取 消</el-button>
-          <el-button type="primary" :loading="submitLoading" @click="submitPublish">发 布</el-button>
+          <el-button @click="cancelPublish">取消</el-button>
+          <el-button type="primary" :loading="submitLoading" @click="submitPublish">发布</el-button>
         </div>
       </template>
     </el-dialog>
@@ -402,7 +402,7 @@ function handleAIGenerate() {
   
   const loading = proxy.$loading({
     lock: true,
-    text: "✨ AI 正在为您生成文案，请稍等...",
+    text: "Ai正在生成文案，请稍等",
     background: "rgba(0, 0, 0, 0.7)",
   })
 
@@ -460,7 +460,7 @@ function handleAIEstimate() {
   
   const loading = proxy.$loading({
     lock: true,
-    text: "💰 AI 正在查询全网价格为您估价，请稍等...",
+    text: "Ai正在估价，请稍等",
     background: "rgba(0, 0, 0, 0.7)",
   })
 

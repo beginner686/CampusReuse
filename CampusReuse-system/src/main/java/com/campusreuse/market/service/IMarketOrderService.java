@@ -139,4 +139,20 @@ public interface IMarketOrderService {
      * @return 统计列表
      */
     public java.util.List<java.util.Map<String, Object>> selectOrderTrendStatistical();
+
+    /**
+     * 批量创建订单（购物车结算）
+     * 
+     * @param cartIds 购物车ID列表
+     * @param buyerId 买家ID
+     * @return 结果
+     */
+    public int createBatchOrder(List<Long> cartIds, Long buyerId);
+
+    /**
+     * 关闭超时未支付订单
+     * 
+     * @return 处理的订单数
+     */
+    public int closeExpiredOrders();
 }

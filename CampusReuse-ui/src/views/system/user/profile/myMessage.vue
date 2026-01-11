@@ -98,7 +98,9 @@
                  @mouseenter="contact.showDel = true"
                  @mouseleave="contact.showDel = false"
               >
-                 <el-avatar :src="getImageUrl(contact.avatar)" shape="square" :size="40" />
+                 <el-avatar :src="getImageUrl(contact.avatar)" shape="square" :size="40">
+                    <img :src="defAvatar" />
+                 </el-avatar>
                  <div class="contact-info">
                     <div class="contact-top">
                        <span class="nickname">{{ contact.nickname }}</span>
@@ -125,12 +127,16 @@
               
               <div class="chat-messages" ref="messageScrollRef">
                  <div v-for="(msg, index) in chatMessageList" :key="index" class="message-row" :class="{ 'my-message': msg.isMe }">
-                    <el-avatar v-if="!msg.isMe" :src="getImageUrl(currentChatUser.avatar)" class="msg-avatar" :size="36" />
+                    <el-avatar v-if="!msg.isMe" :src="getImageUrl(currentChatUser.avatar)" class="msg-avatar" :size="36">
+                       <img :src="defAvatar" />
+                    </el-avatar>
                     <div class="msg-content">
                        <div class="bubble">{{ msg.content }}</div>
                        <div class="msg-time">{{ formatTime(msg.time) }}</div>
                     </div>
-                    <el-avatar v-if="msg.isMe" :src="userStore.avatar || defAvatar" class="msg-avatar" :size="36" />
+                    <el-avatar v-if="msg.isMe" :src="getImageUrl(userStore.avatar)" class="msg-avatar" :size="36">
+                       <img :src="defAvatar" />
+                    </el-avatar>
                  </div>
               </div>
 
@@ -204,13 +210,19 @@ const filteredContacts = computed(() => {
 
 // 获取图片地址
 function getImageUrl(url) {
-  if (!url) return defAvatar
+  if (!url || url === "") return defAvatar
+  const baseApi = import.meta.env.VITE_APP_BASE_API
   // 如果已经是完整URL（http/https开头）或者是data:开头的base64，直接返回
   if (url.startsWith('http') || url.startsWith('https') || url.startsWith('data:') || url.startsWith('/src/')) {
     return url
   }
-  // 如果是相对路径，拼接API前缀
-  return import.meta.env.VITE_APP_BASE_API + url
+  // 处理 RuoYi 常见的路径情况，确保拼接正确
+  if (url.startsWith('/profile') || url.startsWith('profile')) {
+     const path = url.startsWith('/') ? url : '/' + url
+     return baseApi + path
+  }
+  // 兜底方案
+  return url.startsWith('/') ? (baseApi + url) : (baseApi + '/' + url)
 }
 
 // 初始化加载联系人
@@ -298,7 +310,9 @@ function handleContactSelect(contact) {
    
    // 调用后端标记消息已读
    if (contact.id) {
-      markAsRead(contact.id).catch(() => {})
+      markAsRead(contact.id).then(() => {
+         window.dispatchEvent(new CustomEvent('unread-update'))
+      }).catch(() => {})
    }
    
    getChatHistory(contact.id).then(res => {
@@ -379,6 +393,10 @@ function handleSocketMessage(payload) {
             time: msg.createTime
          })
          scrollToBottom()
+         // 正在聊天中，立即标记为已读并刷新铃铛
+         markAsRead(senderId).then(() => {
+            window.dispatchEvent(new CustomEvent('unread-update'))
+         }).catch(() => {})
       }
       
       // 2. 更新/新增联系人列表
@@ -432,42 +450,50 @@ function handleView(row) {
   }
 
   const type = row.messageType; 
-  if (type === '0') {
-      if (row.title.includes('订单') || row.content.includes('订单')) {
-          router.push('/market/order/detail/' + row.targetId)
-      } else {
-          router.push({
-            path: '/mall/detail/' + row.targetId,
-            query: { action: 'comment' }
-          })
-      }
-  } else if (type === '1') {
-      router.push({
-        path: '/market/demand',
-        query: { highlightId: row.targetId }
-      })
-  } else if (type === '2') {
-     if (row.targetId && (row.title.includes('订单') || row.content.includes('订单'))) {
-          router.push('/market/order/detail/' + row.targetId)
-     } else {
-          proxy.$alert(row.content, row.title, {
-            confirmButtonText: '确定'
-          })
-     }
-  } else if (type === '3') {
+  console.log('Viewing message:', row);
+
+  // 1. 基础校验：如果没有关联ID，直接弹窗显示内容
+  if (!row.targetId || row.targetId === '0' || row.targetId === 0 || row.targetId === '?') {
+    proxy.$alert(row.content, row.title, { confirmButtonText: '确定' });
+    return;
+  }
+
+  // 2. 根据类型进行跳转
+  // 0=商品/系统通知, 2=订单通知
+  if (type === '0' || type === '2') {
+    // 兼容逻辑：通过标题/内容关键字识别是否为订单相关
+    const isOrder = row.title.includes('订单') || row.content.includes('订单') || 
+                    row.title.includes('退款') || row.content.includes('退款') ||
+                    row.title.includes('发货') || row.content.includes('发货') ||
+                    row.title.includes('收货');
+    
+    if (isOrder) {
+      router.push('/market/order/detail/' + row.targetId);
+    } else {
+      // 默认跳往商品详情
       router.push({
         path: '/mall/detail/' + row.targetId,
         query: { action: 'comment' }
-      })
-  } else if (type === '4') {
-      router.push({
-        path: '/market/demand',
-        query: { highlightId: row.targetId }
-      })
-  } else {
-    proxy.$alert(row.content, row.title, {
-      confirmButtonText: '确定'
-    })
+      });
+    }
+  } 
+  // 1=求购相关通知 (或者是 type 4 也是求购相关)
+  else if (type === '1' || type === '4') {
+    router.push({
+      path: '/market/demand',
+      query: { highlightId: row.targetId }
+    });
+  } 
+  // 3=纯商品评价通知
+  else if (type === '3') {
+    router.push({
+      path: '/mall/detail/' + row.targetId,
+      query: { action: 'comment' }
+    });
+  } 
+  // 其他情况：弹窗显示
+  else {
+    proxy.$alert(row.content, row.title, { confirmButtonText: '确定' });
   }
 }
 

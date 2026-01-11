@@ -227,6 +227,7 @@
         <module>CampusReuse-system</module>
         <module>CampusReuse-generator</module>
         <module>CampusReuse-common</module>
+        <module>CampusReuse-quartz</module>
     </modules>
     <packaging>pom</packaging>
 

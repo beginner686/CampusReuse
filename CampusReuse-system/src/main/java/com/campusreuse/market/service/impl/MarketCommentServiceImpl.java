@@ -9,6 +9,8 @@ import com.campusreuse.market.mapper.MarketCommentMapper;
 import com.campusreuse.market.domain.MarketComment;
 import com.campusreuse.market.service.IMarketCommentService;
 import com.campusreuse.market.service.ISensitiveWordService;
+import com.campusreuse.market.utils.AIAuditHelper;
+import com.campusreuse.common.enums.AuditResult;
 
 /**
  * 评论Service业务层处理
@@ -32,6 +34,9 @@ public class MarketCommentServiceImpl implements IMarketCommentService {
 
     @Autowired
     private ISensitiveWordService sensitiveWordService;
+
+    @Autowired
+    private AIAuditHelper aiAuditHelper;
 
     /**
      * 查询评论
@@ -91,10 +96,30 @@ public class MarketCommentServiceImpl implements IMarketCommentService {
         }
 
         // 未命中敏感词，正常保存
-        marketComment.setStatus("0"); // 0=正常
+        marketComment.setStatus("0"); // 默认待审核
+
+        // --- AI 自动审核逻辑开始 ---
+        try {
+            AuditResult result = aiAuditHelper.audit(marketComment.getContent());
+            if (AuditResult.PASS.equals(result)) {
+                marketComment.setStatus("1"); // 审核通过
+                marketComment.setAuditRemark("AI 自动审核：合规");
+            } else if (AuditResult.REJECT.equals(result)) {
+                marketComment.setStatus("2"); // 审核驳回
+                marketComment.setAuditRemark("AI 自动审核：涉嫌违规内容");
+            }
+            // else MANUAL or Exception -> 保持 "0" 待审核
+        } catch (Exception e) {
+            marketComment.setStatus("0");
+        }
+        // --- AI 自动审核逻辑结束 ---
 
         int rows = marketCommentMapper.insertMarketComment(marketComment);
         if (rows > 0) {
+            // 如果评论审核未通过（状态不是1），则不发送通知
+            if (!"1".equals(marketComment.getStatus())) {
+                return rows;
+            }
             try {
                 // 发送通知
                 Long targetUserId = null;

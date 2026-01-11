@@ -34,8 +34,16 @@ public class ResourcesConfig implements WebMvcConfigurer {
         /** 本地文件上传路径 */
         String profile = RuoYiConfig.getProfile();
         log.info("本地文件上传路径 profile: {}", profile);
+
+        // 规范化路径，适配 Windows，确保以 file: 开头且路径正确
+        String path = profile;
+        if (!path.endsWith("/") && !path.endsWith("\\")) {
+            path += "/";
+        }
+        String resourceLocation = "file:" + path;
+
         registry.addResourceHandler(Constants.RESOURCE_PREFIX + "/**")
-                .addResourceLocations("file:" + profile + "/");
+                .addResourceLocations(resourceLocation);
 
         /** swagger配置 */
         registry.addResourceHandler("/swagger-ui/**")

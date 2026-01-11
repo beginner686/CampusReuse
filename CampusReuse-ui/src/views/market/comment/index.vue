@@ -152,7 +152,7 @@
       </el-descriptions>
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="viewOpen = false">关 闭</el-button>
+          <el-button @click="viewOpen = false">关闭</el-button>
         </div>
       </template>
     </el-dialog>

@@ -49,6 +49,12 @@
             <artifactId>CampusReuse-framework</artifactId>
         </dependency>
 
+        <!-- 定时任务-->
+        <dependency>
+            <groupId>com.campusreuse</groupId>
+            <artifactId>CampusReuse-quartz</artifactId>
+        </dependency>
+
         <!-- 代码生成-->
         <dependency>
             <groupId>com.campusreuse</groupId>

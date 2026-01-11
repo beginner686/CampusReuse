@@ -106,6 +106,7 @@ export const constantRoutes = [
     path: '/member/goods',
     component: LayoutFront,
     hidden: true,
+    redirect: '/member/goods/add',
     children: [
       {
         path: 'add',
@@ -152,6 +153,7 @@ export const constantRoutes = [
     path: '/market/goods',
     component: LayoutFront,
     hidden: true,
+    redirect: '/market/goods/list',
     children: [
       {
         path: 'list',
@@ -180,26 +182,25 @@ export const constantRoutes = [
         meta: { title: '商品详情', activeMenu: '/market/goods/list' }
       }
     ]
+  },
+  // 订单详情页（登录用户可访问）
+  {
+    path: '/market/order/detail/:orderId(\\d+)',
+    component: LayoutFront,
+    hidden: true,
+    children: [
+      {
+        path: '',
+        component: () => import('@/views/market/order/detail.vue'),
+        name: 'OrderDetail',
+        meta: { title: '订单详情', activeMenu: '/user/profile' }
+      }
+    ]
   }
 ]
 
 // 动态路由，基于用户权限动态去加载
 export const dynamicRoutes = [
-  // 订单详情页（需要登录才能访问）
-  {
-    path: '/market/order/detail/:orderId(\\d+)',
-    component: LayoutFront,
-    hidden: true,
-    permissions: ['mall:goods:list'],
-    children: [
-      {
-        path: '',
-        component: () => import('@/views/market/order/detail'),
-        name: 'OrderDetail',
-        meta: { title: '订单详情', activeMenu: '/user/profile' }
-      }
-    ]
-  },
   {
     path: '/system/user-auth',
     component: Layout,

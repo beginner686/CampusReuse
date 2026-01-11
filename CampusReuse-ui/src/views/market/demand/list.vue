@@ -5,7 +5,15 @@
       <div class="banner-content">
         <h1>校园求购大厅</h1>
         <p>发布你的心愿，让同学帮你实现 ~</p>
-        <el-button type="warning" round icon="Plus" class="btn-publish" @click="handlePublish">发布求购</el-button>
+        <div class="banner-actions">
+           <el-button type="warning" round icon="Plus" class="btn-publish" @click="handlePublish">发布求购</el-button>
+           <el-button 
+             :type="isMyDemandView ? 'success' : 'info'" 
+             round 
+             icon="User" 
+             @click="toggleMyDemandView"
+           >{{ isMyDemandView ? '返回求购大厅' : '管理我的求购' }}</el-button>
+        </div>
       </div>
     </div>
 
@@ -37,12 +45,29 @@
               <span><el-icon><User /></el-icon> {{ item.nickName }}</span>
               <span><el-icon><Clock /></el-icon> {{ parseTime(item.createTime) }}</span>
             </div>
-            <div class="demand-contact" v-if="isValid(item.status)">
-               <el-icon><Phone /></el-icon> 联系方式: {{ item.contactWay }}
+            <div class="demand-contact flex-between" v-if="isValid(item.status)">
+               <div>
+                  <el-icon><Phone /></el-icon> 联系方式: {{ maskPhone(item.contactWay) }}
+               </div>
+               <el-button 
+                 v-if="userStore.id !== item.userId" 
+                 type="primary" 
+                 link 
+                 icon="ChatDotRound"
+                 size="small"
+                 @click="handleContact(item)"
+               >私信联系</el-button>
             </div>
           </div>
           <div class="demand-footer">
-             <el-button type="primary" link icon="ChatDotRound" @click="handleComment(item)">我以此评论回应</el-button>
+             <template v-if="isMyDemandView">
+                <el-button type="primary" link icon="Edit" @click="handleEdit(item)">编辑</el-button>
+                <el-button type="danger" link icon="Delete" @click="handleDelete(item)">删除</el-button>
+                <el-button v-if="item.status === '0'" type="success" link icon="Check" @click="handleFinish(item)">标记完成</el-button>
+             </template>
+             <template v-else>
+                <el-button type="primary" link icon="ChatDotRound" @click="handleComment(item)">我以此评论回应</el-button>
+             </template>
              <el-button link @click="toggleComments(item)">
                 查看评论 {{ item.commentCount ? `(${item.commentCount})` : '' }}
                 <el-icon><ArrowDown v-if="!item.showComments"/><ArrowUp v-else/></el-icon>
@@ -126,6 +151,11 @@
         </el-card>
       </el-col>
     </el-row>
+    
+    <!-- 空状态 -->
+    <el-empty v-if="!loading && demandList.length === 0" description="暂无求购信息，快去发布一个心愿吧~">
+      <el-button type="warning" @click="handlePublish">发布求购</el-button>
+    </el-empty>
 
     <pagination
       v-show="total > 0"
@@ -153,8 +183,8 @@
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitPublish">发 布</el-button>
-          <el-button @click="publishDialog.visible = false">取 消</el-button>
+          <el-button type="primary" :loading="submitLoading" @click="submitPublish">发布</el-button>
+          <el-button @click="publishDialog.visible = false">取消</el-button>
         </div>
       </template>
     </el-dialog>
@@ -162,12 +192,14 @@
 </template>
 
 <script setup name="DemandList">
-import { listDemand, addDemand } from "@/api/market/demand"
+import { listDemand, addDemand, updateDemand, delDemand } from "@/api/market/demand"
 import { listComment, addComment, delComment } from "@/api/market/comment"
 import request from '@/utils/request'
 import defAvatar from "@/assets/images/profile.jpg"
 import useUserStore from '@/store/modules/user'
-import { ArrowRight, ArrowDown } from '@element-plus/icons-vue'
+import { ArrowLeft, ArrowRight, ArrowDown, ArrowUp, Money, User, Clock, Phone, Position, ChatDotRound } from '@element-plus/icons-vue'
+import { maskPhone } from "@/utils/mask"
+import { nextTick } from 'vue'
 
 const { proxy } = getCurrentInstance()
 const loading = ref(true)
@@ -200,6 +232,7 @@ const data = reactive({
 // 发布弹窗数据
 const publishDialog = reactive({
   visible: false,
+  loading: false, // 提交状态
   form: {
     title: null,
     budget: null,
@@ -215,10 +248,29 @@ const publishRules = {
 }
 
 const { queryParams } = toRefs(data)
+const submitLoading = ref(false) // 发布按钮loading
+const isMyDemandView = ref(false)
+
+/** 切换我的求购视图 */
+function toggleMyDemandView() {
+    isMyDemandView.value = !isMyDemandView.value
+    queryParams.value.pageNum = 1
+    if (isMyDemandView.value) {
+        queryParams.value.status = null // 显示所有状态的旧有求购
+    } else {
+        queryParams.value.status = '0'
+    }
+    getList()
+}
 
 function getList() {
   loading.value = true
-  listDemand(queryParams.value).then(response => {
+  const listApi = isMyDemandView.value ? '/market/demand/myList' : '/market/demand/list'
+  request({
+      url: listApi,
+      method: 'get',
+      params: queryParams.value
+  }).then(response => {
     demandList.value = response.rows
     total.value = response.total
     loading.value = false
@@ -266,10 +318,13 @@ function handlePublish() {
 function submitPublish() {
   publishFormRef.value.validate(valid => {
     if (valid) {
+      submitLoading.value = true
       addDemand(publishDialog.form).then(res => {
         proxy.$modal.msgSuccess("发布成功")
         publishDialog.visible = false
         getList() // 刷新列表
+      }).finally(() => {
+        submitLoading.value = false
       })
     }
   })
@@ -410,6 +465,49 @@ function submitInlineReply(item, parentComment) {
         if (!item.expandedComments) item.expandedComments = {};
         item.expandedComments[parentId] = true;
     })
+}
+
+/** 编辑求购 */
+function handleEdit(item) {
+    publishDialog.form = { ...item }
+    publishDialog.visible = true
+}
+
+/** 删除求购 */
+function handleDelete(item) {
+    proxy.$modal.confirm('是否确认删除该求购信息？').then(function() {
+        return delDemand(item.demandId);
+    }).then(() => {
+        proxy.$modal.msgSuccess("删除成功");
+        getList();
+    }).catch(() => {});
+}
+
+/** 标记完成 */
+function handleFinish(item) {
+    proxy.$modal.confirm('确定已买到心仪物品并标记该求购为完成吗？').then(function() {
+        return updateDemand({ demandId: item.demandId, status: '1' });
+    }).then(() => {
+        proxy.$modal.msgSuccess("更新成功");
+        getList();
+    }).catch(() => {});
+}
+
+/** 私信联系发帖人 */
+function handleContact(item) {
+    if (!item.userId) {
+        proxy.$modal.msgWarning("用户信息不完整");
+        return;
+    }
+    router.push({
+        path: '/user/profile',
+        query: {
+            activeTab: 'myMessage',
+            chatUserId: item.userId,
+            chatUserName: item.nickName || '求购者',
+            chatUserAvatar: item.avatar
+        }
+    });
 }
 
 onMounted(() => {
@@ -579,6 +677,10 @@ onMounted(() => {
             align-items: center;
             gap: 8px;
             font-size: 14px;
+
+            &.flex-between {
+                justify-content: space-between;
+            }
         }
     }
     

@@ -180,8 +180,7 @@ function initWebSocket() {
   if (!token) return
 
   const wsProtocol = location.protocol === 'https:' ? 'wss' : 'ws'
-  const backendHost = "localhost:8081"
-  const socketUrl = `${wsProtocol}://${backendHost}/websocket/message/${token}`
+  const socketUrl = `${wsProtocol}://${window.location.host}/websocket/message/${token}`
   
   socket.value = new WebSocket(socketUrl)
   socket.value.onopen = () => console.log("WebSocket连接成功")

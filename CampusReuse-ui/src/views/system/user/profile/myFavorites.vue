@@ -42,6 +42,9 @@
           <el-button link type="danger" @click="handleRemove(scope.row)">取消收藏</el-button>
         </template>
       </el-table-column>
+      <template #empty>
+        <el-empty description="暂无收藏，快去寻找心仪好物吧~" />
+      </template>
     </el-table>
 
     <pagination

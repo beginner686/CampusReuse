@@ -86,6 +86,14 @@ public interface MarketGoodsMapper {
     public int updateGoodsStatus(@Param("goodsId") Long goodsId, @Param("goodsStatus") String goodsStatus);
 
     /**
+     * 扣减库存（乐观锁）
+     * 
+     * @param goodsId 商品ID
+     * @return 影响行数
+     */
+    public int reduceStock(@Param("goodsId") Long goodsId);
+
+    /**
      * 查询商品大厅列表（仅已上架已审核的商品）
      * 
      * @param query 查询参数

@@ -244,7 +244,11 @@ function handleAIGenerate() {
     return
   }
   
-  aiGenerating.value = true
+  const loading = proxy.$loading({
+    lock: true,
+    text: "Ai正在生成文案，请稍等",
+    background: "rgba(0, 0, 0, 0.7)",
+  })
   
   // 获取分类名称
   let categoryName = "其他"
@@ -281,8 +285,10 @@ function handleAIGenerate() {
       }
       proxy.$modal.msgSuccess("AI 文案生成成功")
     }
+    loading.close()
     aiGenerating.value = false
   }).catch(() => {
+    loading.close()
     aiGenerating.value = false
   })
 }
@@ -294,7 +300,11 @@ function handleAIEstimate() {
     return
   }
   
-  aiEstimating.value = true
+  const loading = proxy.$loading({
+    lock: true,
+    text: "Ai正在估价，请稍等",
+    background: "rgba(0, 0, 0, 0.7)",
+  })
   
   // 获取分类名称
   let categoryName = "其他"
@@ -336,8 +346,10 @@ function handleAIEstimate() {
         }
       }
     }
+    loading.close()
     aiEstimating.value = false
   }).catch(() => {
+    loading.close()
     aiEstimating.value = false
   })
 }

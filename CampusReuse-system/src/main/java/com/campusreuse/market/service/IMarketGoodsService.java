@@ -125,4 +125,11 @@ public interface IMarketGoodsService {
      * @return 统计列表
      */
     public java.util.List<java.util.Map<String, Object>> selectCategoryStatistical();
+
+    /**
+     * 批量审核商品（异步）
+     * 
+     * @param goodsIds 商品ID集合
+     */
+    public void batchAuditGoodsAsync(java.util.List<Long> goodsIds);
 }

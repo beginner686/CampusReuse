@@ -18,13 +18,13 @@
         <!-- 卡片头部：用户信息 -->
         <div class="card-header">
           <div class="user-info">
-            <!-- 头像逻辑：商品显示自己，订单显示对方 -->
-            <el-avatar :size="40" :src="item.isOrder ? getImageUrl(item.buyerId == userStore.id ? item.sellerAvatar : item.buyerAvatar) : userStore.avatar" class="user-avatar">
-              {{ (item.isOrder ? (item.buyerId == userStore.id ? item.sellerNickName : item.buyerNickName) : userStore.nickName)?.charAt(0) }}
+            <!-- 头像逻辑：商品显示卖家，订单显示对方 -->
+            <el-avatar :size="40" :src="item.isOrder ? getImageUrl(item.buyerId == userStore.id ? item.sellerAvatar : item.buyerAvatar) : getImageUrl(item.sellerAvatar)" class="user-avatar">
+              {{ (item.isOrder ? (item.buyerId == userStore.id ? item.sellerNickName : item.buyerNickName) : (item.sellerNickName || userStore.nickName))?.charAt(0) }}
             </el-avatar>
             <div class="user-meta">
               <div class="user-name">
-                {{ item.isOrder ? (item.buyerId == userStore.id ? item.sellerNickName : item.buyerNickName) : (userStore.nickName || userStore.name) }}
+                {{ item.isOrder ? (item.buyerId == userStore.id ? item.sellerNickName : item.buyerNickName) : (item.sellerNickName || userStore.nickName || userStore.name) }}
               </div>
               <div class="post-time">{{ item.dynamicTime }} · {{ item.isOrder ? (item.buyerId == userStore.id ? '买入' : '卖出') : '发布的宝贝' }}</div>
             </div>
@@ -97,7 +97,12 @@
            </div>
            <div class="action-group">
              <el-button round size="small" @click="handleView(item)">查看详情</el-button>
-             <el-button round size="small" type="primary" @click="handleEditGoods(item)">编辑商品</el-button>
+             <el-button 
+               v-if="item.sellerId == userStore.id" 
+               round size="small" 
+               type="primary" 
+               @click="handleEditGoods(item)"
+             >编辑商品</el-button>
            </div>
         </div>
       </div>
@@ -154,7 +159,7 @@
       <template #footer>
         <div class="dialog-footer">
           <el-button @click="reviewDialog.visible = false">取 消</el-button>
-          <el-button type="primary" @click="submitReview" style="background: #409EFF; border-color: #409EFF;">发布评价</el-button>
+          <el-button type="primary" :loading="reviewLoading" @click="submitReview" style="background: #409EFF; border-color: #409EFF;">发布评价</el-button>
         </div>
       </template>
     </el-dialog>
@@ -166,6 +171,7 @@ import { listOrder, delOrder, confirmReceive, updateOrder } from "@/api/market/o
 import { listGoods } from "@/api/market/goods"
 import { addComment } from "@/api/market/comment"
 import useUserStore from '@/store/modules/user'
+import defAvatar from '@/assets/images/profile.jpg'
 
 const { proxy } = getCurrentInstance()
 const router = useRouter()
@@ -175,6 +181,7 @@ const loading = ref(true)
 const orderList = ref([])
 const total = ref(0)
 const roleType = ref('all')  // all | buyer | seller
+const reviewLoading = ref(false) // 评价发布加载状态
 const queryParams = ref({
   pageNum: 1,
   pageSize: 10,
@@ -246,7 +253,10 @@ async function getList() {
           orderId: `g_${item.goodsId}`,
           goodsImage: item.images?.split(',')[0],
           totalAmount: item.price,
-          orderStatus: 'goods_' + item.goodsStatus
+          orderStatus: 'goods_' + item.goodsStatus,
+          // 确保卖家信息透传
+          sellerNickName: item.sellerNickName,
+          sellerAvatar: item.sellerAvatar
         }))
     }
 
@@ -286,7 +296,7 @@ function getStatusClass(status) {
 
 /** 获取图片地址 */
 function getImageUrl(url) {
-  if (!url) return ''
+  if (!url) return defAvatar
   if (url.startsWith('http') || url.startsWith('https')) {
     return url
   }
@@ -371,6 +381,7 @@ function handleReview(row) {
 function submitReview() {
   proxy.$refs["reviewForm"].validate(valid => {
     if (valid) {
+      reviewLoading.value = true
       const data = {
         goodsId: reviewDialog.form.goodsId,
         rating: reviewDialog.form.rating,
@@ -387,6 +398,8 @@ function submitReview() {
         });
       }).then(() => {
         getList();
+      }).finally(() => {
+        reviewLoading.value = false
       });
     }
   });

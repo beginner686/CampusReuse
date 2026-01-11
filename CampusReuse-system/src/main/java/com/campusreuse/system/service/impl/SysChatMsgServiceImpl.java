@@ -61,9 +61,13 @@ public class SysChatMsgServiceImpl implements ISysChatMsgService {
         List<SysChatMsg> list = sysChatMsgMapper.selectChatHistory(userId, friendId);
 
         // 顺便把对方发给我的未读消息设为已读
-        // 简单处理：update sys_chat_msg set is_read='1' where sender_id=friendId and
-        // receiver_id=userId and is_read='0'
-        // 这里暂时省略批量更新逻辑，或者可以在 Controller 调专门的方法
+        try {
+            sysChatMsgMapper.markAsRead(userId, friendId);
+        } catch (Exception e) {
+            // 异步或静默处理，不影响主流程
+            System.err.println("更新消息已读状态失败: " + e.getMessage());
+        }
+
         return list;
     }
 

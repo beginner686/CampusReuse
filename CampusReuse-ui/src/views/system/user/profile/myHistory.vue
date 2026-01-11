@@ -53,6 +53,9 @@
           <el-button link type="danger" @click="handleDelete(scope.row)">删除</el-button>
         </template>
       </el-table-column>
+      <template #empty>
+        <el-empty description="暂无浏览足迹，快去逛逛商品大厅吧~" />
+      </template>
     </el-table>
 
     <pagination

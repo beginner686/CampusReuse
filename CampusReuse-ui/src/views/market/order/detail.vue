@@ -84,13 +84,16 @@
             <el-descriptions-item label="完成时间" v-if="orderInfo.finishTime">
               {{ parseTime(orderInfo.finishTime) }}
             </el-descriptions-item>
+            <el-descriptions-item label="退款原因" v-if="orderInfo.orderStatus === '5' || orderInfo.orderStatus === '6'">
+              <span style="color: #f56c6c; font-weight: bold;">{{ orderInfo.refundReason || '未填写' }}</span>
+            </el-descriptions-item>
           </el-descriptions>
 
           <!-- 收货信息 -->
           <div class="section-title" style="margin-top: 20px;">收货信息</div>
           <el-descriptions :column="1" border v-if="orderInfo.receiverName || orderInfo.receiverPhone || orderInfo.receiverAddress">
             <el-descriptions-item label="收货人">{{ orderInfo.receiverName || '-' }}</el-descriptions-item>
-            <el-descriptions-item label="联系电话">{{ orderInfo.receiverPhone || '-' }}</el-descriptions-item>
+            <el-descriptions-item label="联系电话">{{ maskPhone(orderInfo.receiverPhone) || '-' }}</el-descriptions-item>
             <el-descriptions-item label="收货地址">{{ orderInfo.receiverAddress || '-' }}</el-descriptions-item>
           </el-descriptions>
           <el-empty v-else description="暂无收货信息" :image-size="60" />
@@ -144,6 +147,16 @@
               </el-button>
             </template>
 
+            <!-- 退款处理状态（卖家操作） -->
+            <template v-if="orderInfo.orderStatus === '5' && isSeller">
+              <el-button type="success" size="large" @click="handleAgreeRefund" style="width: 100%">
+                <el-icon><CircleCheck /></el-icon> 同意退款
+              </el-button>
+              <el-button type="danger" plain size="large" @click="handleRejectRefund" style="width: 100%">
+                <el-icon><CircleClose /></el-icon> 拒绝退款
+              </el-button>
+            </template>
+
             <!-- 已完成状态 - 只有买家可以再次购买 -->
             <template v-if="orderInfo.orderStatus === '3' && isBuyer">
               <el-button type="primary" size="large" @click="goToGoods" style="width: 100%">
@@ -174,8 +187,10 @@
         </el-radio-button>
       </el-radio-group>
       <template #footer>
-        <el-button @click="payDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="confirmPay">确认支付</el-button>
+        <div class="dialog-footer">
+          <el-button @click="payDialogVisible = false">取消</el-button>
+          <el-button type="primary" @click="confirmPay">确认支付</el-button>
+        </div>
       </template>
     </el-dialog>
 
@@ -208,8 +223,9 @@
 </template>
 
 <script setup name="OrderDetail">
-import { getOrder, payOrder, cancelOrder, shipOrder, confirmReceive, applyRefund } from "@/api/market/order"
+import { getOrder, payOrder, cancelOrder, shipOrder, confirmReceive, applyRefund, processRefund } from "@/api/market/order"
 import { Wallet, Box, Van, CircleCheck, CircleClose, RefreshLeft, Coin, ChatDotRound } from '@element-plus/icons-vue'
+import { maskPhone } from "@/utils/mask"
 import useUserStore from '@/store/modules/user'
 
 const { proxy } = getCurrentInstance()
@@ -452,6 +468,26 @@ function confirmRefund() {
     refundDialogVisible.value = false
     getOrderInfo()
   })
+}
+
+/** 同意退款 */
+function handleAgreeRefund() {
+  proxy.$modal.confirm('确认同意退款吗？同意后订单将取消且款项原路返回。').then(() => {
+    processRefund(orderInfo.value.orderId, true).then(() => {
+      proxy.$modal.msgSuccess('已同意退款')
+      getOrderInfo()
+    })
+  }).catch(() => {})
+}
+
+/** 拒绝退款 */
+function handleRejectRefund() {
+  proxy.$modal.confirm('确认拒绝该退款申请吗？').then(() => {
+    processRefund(orderInfo.value.orderId, false).then(() => {
+      proxy.$modal.msgSuccess('已拒绝退款')
+      getOrderInfo()
+    })
+  }).catch(() => {})
 }
 
 /** 再次购买 - 跳转到商品详情 */

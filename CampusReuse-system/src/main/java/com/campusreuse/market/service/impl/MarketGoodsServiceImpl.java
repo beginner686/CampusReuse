@@ -8,8 +8,15 @@ import com.campusreuse.common.exception.ServiceException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import com.campusreuse.market.mapper.MarketGoodsMapper;
+import org.springframework.scheduling.annotation.Async;
+import com.campusreuse.common.ai.IAIService;
 import com.campusreuse.market.domain.MarketGoods;
 import com.campusreuse.market.service.IMarketGoodsService;
+import com.campusreuse.market.utils.AIAuditHelper;
+import com.campusreuse.common.enums.AuditResult;
+import com.campusreuse.common.constant.MarketConstants;
+import com.campusreuse.common.utils.DesensitizedUtil;
+import com.campusreuse.market.domain.vo.GoodsMallVO;
 
 /**
  * 商品Service业务层处理
@@ -22,6 +29,9 @@ public class MarketGoodsServiceImpl implements IMarketGoodsService {
     @Autowired
     private MarketGoodsMapper marketGoodsMapper;
 
+    @Autowired
+    private AIAuditHelper aiAuditHelper;
+
     /**
      * 查询商品
      * 
@@ -30,7 +40,20 @@ public class MarketGoodsServiceImpl implements IMarketGoodsService {
      */
     @Override
     public MarketGoods selectMarketGoodsById(Long goodsId) {
-        return marketGoodsMapper.selectMarketGoodsById(goodsId);
+        MarketGoods goods = marketGoodsMapper.selectMarketGoodsById(goodsId);
+        if (goods != null) {
+            try {
+                Long currentUserId = SecurityUtils.getUserId();
+                // 非本人且非管理员，执行脱敏
+                if (!SysUser.isAdmin(currentUserId) && !currentUserId.equals(goods.getSellerId())) {
+                    goods.setContactWay(DesensitizedUtil.mobilePhone(goods.getContactWay()));
+                }
+            } catch (Exception e) {
+                // 未登录或者其他情况，默认脱敏
+                goods.setContactWay(DesensitizedUtil.mobilePhone(goods.getContactWay()));
+            }
+        }
+        return goods;
     }
 
     /**
@@ -57,10 +80,30 @@ public class MarketGoodsServiceImpl implements IMarketGoodsService {
         marketGoods.setCreateBy(SecurityUtils.getUsername());
         marketGoods.setCreateTime(DateUtils.getNowDate());
         marketGoods.setDelFlag("0");
-        marketGoods.setGoodsStatus("0"); // 默认在售
-        marketGoods.setAuditStatus("0"); // 默认待审核
+        marketGoods.setGoodsStatus(MarketConstants.GOODS_STATUS_ON_SALE); // 默认在售
+        marketGoods.setAuditStatus(MarketConstants.AUDIT_STATUS_PENDING); // 默认待审核
         marketGoods.setViewCount(0);
         marketGoods.setFavoriteCount(0);
+
+        // --- AI 自动审核逻辑开始 ---
+        try {
+            String auditContent = "标题：" + marketGoods.getGoodsTitle() + "\n描述：" + marketGoods.getGoodsDesc();
+            AuditResult result = aiAuditHelper.audit(auditContent);
+
+            if (AuditResult.PASS.equals(result)) {
+                marketGoods.setAuditStatus(MarketConstants.AUDIT_STATUS_PASS); // 审核通过
+                marketGoods.setAuditRemark("AI 自动审核：合规");
+            } else if (AuditResult.REJECT.equals(result)) {
+                marketGoods.setAuditStatus(MarketConstants.AUDIT_STATUS_REJECT); // 审核驳回
+                marketGoods.setAuditRemark("AI 自动审核：涉嫌违规内容");
+            }
+            // else MANUAL or Exception -> 保持 "0" 待审核（降级人工）
+        } catch (Exception e) {
+            // 兜底逻辑：记录日志但不影响主流程
+            marketGoods.setAuditStatus(MarketConstants.AUDIT_STATUS_PENDING); // 保持待审核状态
+        }
+        // --- AI 自动审核逻辑结束 ---
+
         return marketGoodsMapper.insertMarketGoods(marketGoods);
     }
 
@@ -213,6 +256,43 @@ public class MarketGoodsServiceImpl implements IMarketGoodsService {
      */
     @Override
     public com.campusreuse.market.domain.vo.GoodsMallVO selectGoodsMallById(Long goodsId) {
-        return marketGoodsMapper.selectGoodsMallById(goodsId);
+        GoodsMallVO vo = marketGoodsMapper.selectGoodsMallById(goodsId);
+        if (vo != null) {
+            // 商城详情面向公众，一律执行脱敏以引导使用内置私信系统
+            vo.setContactWay(DesensitizedUtil.mobilePhone(vo.getContactWay()));
+        }
+        return vo;
+    }
+
+    @Autowired
+    private IAIService aiService;
+
+    /**
+     * 批量审核商品（异步）
+     */
+    @Async
+    @Override
+    public void batchAuditGoodsAsync(List<Long> goodsIds) {
+        if (goodsIds == null || goodsIds.isEmpty()) {
+            return;
+        }
+
+        for (Long id : goodsIds) {
+            MarketGoods goods = selectMarketGoodsById(id);
+            if (goods == null || !MarketConstants.AUDIT_STATUS_PENDING.equals(goods.getAuditStatus())) {
+                continue;
+            }
+
+            try {
+                String auditResult = aiService.auditContent(goods.getGoodsTitle(), goods.getGoodsDesc());
+                String status = "合规".equals(auditResult) ? MarketConstants.AUDIT_STATUS_PASS
+                        : MarketConstants.AUDIT_STATUS_REJECT;
+                String remark = "AI自动审核：" + auditResult;
+                auditGoods(id, status, remark);
+            } catch (Exception e) {
+                // 异步处理中，单个失败不影响整体
+                System.err.println("AI 异步审核商品 [" + id + "] 失败: " + e.getMessage());
+            }
+        }
     }
 }

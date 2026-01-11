@@ -23,6 +23,7 @@ import com.campusreuse.market.service.IMarketGoodsService;
 import com.campusreuse.market.service.ISensitiveWordService;
 import com.campusreuse.common.utils.poi.ExcelUtil;
 import com.campusreuse.common.core.page.TableDataInfo;
+import com.campusreuse.common.constant.MarketConstants;
 
 /**
  * 商品Controller
@@ -187,7 +188,7 @@ public class MarketGoodsController extends BaseController {
         data.put("goodsTotal", marketGoodsService.selectMarketGoodsCount(new MarketGoods()));
         // 待审核数
         MarketGoods auditGoods = new MarketGoods();
-        auditGoods.setAuditStatus("0");
+        auditGoods.setAuditStatus(MarketConstants.AUDIT_STATUS_PENDING);
         data.put("auditCount", marketGoodsService.selectMarketGoodsCount(auditGoods));
         // 分类占比
         data.put("categoryData", marketGoodsService.selectCategoryStatistical());

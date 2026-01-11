@@ -29,6 +29,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         <result property="remark"        column="remark"         />
         <result property="sellerNickName" column="seller_nick_name" />
         <result property="categoryName"  column="category_name"   />
+        <result property="sellerAvatar"  column="avatar"          />
     </resultMap>
 
     <sql id="selectMarketGoodsVo">
@@ -36,7 +37,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
                g.images, g.seller_id, g.goods_status, g.view_count, g.favorite_count, 
                g.contact_way, g.location, g.is_new, g.del_flag, g.audit_status, g.audit_remark,
                g.create_by, g.create_time, g.update_by, g.update_time, g.remark,
-               u.nick_name as seller_nick_name,
+               u.nick_name as seller_nick_name, u.avatar,
                c.category_name
         from market_goods g
         left join sys_user u on g.seller_id = u.user_id
@@ -161,6 +162,12 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 
     <update id="updateGoodsStatus">
         update market_goods set goods_status = #{goodsStatus} where goods_id = #{goodsId}
+    </update>
+
+    <update id="reduceStock">
+        update market_goods 
+        set stock = stock - 1 
+        where goods_id = #{goodsId} and stock &gt; 0
     </update>
 
     <!-- 商品大厅VO映射 -->

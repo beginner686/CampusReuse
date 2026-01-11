@@ -102,11 +102,21 @@ public class MarketDemandController extends BaseController {
 
     /**
      * 修改求购信息
-     * 敏感词检测：对标题和描述进行校验
+     * 敏感词检测：对标题 and 描述进行校验
      */
     @Log(title = "求购信息", businessType = BusinessType.UPDATE)
     @PutMapping
     public AjaxResult edit(@RequestBody MarketDemand marketDemand) {
+        MarketDemand demand = marketDemandService.selectMarketDemandById(marketDemand.getDemandId());
+        if (demand == null) {
+            return error("求购信息不存在");
+        }
+        Long userId = getUserId();
+        if (!com.campusreuse.common.core.domain.entity.SysUser.isAdmin(userId)
+                && !userId.equals(demand.getUserId())) {
+            return error("无权修改该求购信息");
+        }
+
         // 敏感词检测：标题
         Set<String> titleHits = sensitiveWordService.check(marketDemand.getTitle());
         if (titleHits != null && !titleHits.isEmpty()) {
@@ -127,6 +137,16 @@ public class MarketDemandController extends BaseController {
     @Log(title = "求购信息", businessType = BusinessType.DELETE)
     @DeleteMapping("/{demandIds}")
     public AjaxResult remove(@PathVariable Long[] demandIds) {
+        for (Long id : demandIds) {
+            MarketDemand demand = marketDemandService.selectMarketDemandById(id);
+            if (demand != null) {
+                Long userId = getUserId();
+                if (!com.campusreuse.common.core.domain.entity.SysUser.isAdmin(userId)
+                        && !userId.equals(demand.getUserId())) {
+                    return error("求购信息 " + id + " 无权删除");
+                }
+            }
+        }
         return toAjax(marketDemandService.deleteMarketDemandByIds(demandIds));
     }
 }

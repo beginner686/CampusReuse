@@ -3,6 +3,14 @@
     <!-- 退款列表 -->
     <el-table v-loading="loading" :data="refundList" style="width: 100%">
       <el-table-column label="订单编号" prop="orderNo" width="180" align="center" />
+
+      <el-table-column label="身份" width="100" align="center">
+        <template #default="scope">
+           <el-tag :type="scope.row.buyerId === userStore.id ? 'success' : 'warning'">
+              {{ scope.row.buyerId === userStore.id ? '我的申请' : '待我处理' }}
+           </el-tag>
+        </template>
+      </el-table-column>
       
       <el-table-column label="商品名称" prop="goodsTitle" min-width="180" show-overflow-tooltip />
       
@@ -32,8 +40,8 @@
       <el-table-column label="操作" width="150" align="center" fixed="right">
         <template #default="scope">
            <el-button link type="primary" @click="handleView(scope.row)">查看详情</el-button>
-           <el-button 
-             v-if="scope.row.status === '处理中'" 
+            <el-button 
+             v-if="scope.row.orderStatus === '5' && scope.row.buyerId === userStore.id" 
              link 
              type="warning" 
              @click="handleCancel(scope.row)"
@@ -66,7 +74,8 @@ const refundList = ref([])
 const queryParams = ref({
   pageNum: 1,
   pageSize: 10,
-  buyerId: userStore.id, // 我申请的退款（我是买家）
+  buyerId: userStore.id,
+  sellerId: userStore.id, // 同时查询买家或卖家是我的记录
   params: {
     isRefundQuery: true // 仅查询售后订单 (5=退款中, 6=已退款)
   }

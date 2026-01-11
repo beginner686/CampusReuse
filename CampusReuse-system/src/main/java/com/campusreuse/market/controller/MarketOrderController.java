@@ -107,6 +107,16 @@ public class MarketOrderController extends BaseController {
     @Log(title = "订单", businessType = BusinessType.UPDATE)
     @PutMapping
     public AjaxResult edit(@RequestBody MarketOrder marketOrder) {
+        MarketOrder order = marketOrderService.selectMarketOrderById(marketOrder.getOrderId());
+        if (order == null) {
+            return error("订单不存在");
+        }
+        // 权限校验：只有管理员或买家（修改收货信息）能操作
+        Long userId = getUserId();
+        if (!com.campusreuse.common.core.domain.entity.SysUser.isAdmin(userId)
+                && !userId.equals(order.getBuyerId())) {
+            return error("无权修改该订单");
+        }
         marketOrder.setUpdateBy(getUsername());
         return toAjax(marketOrderService.updateMarketOrder(marketOrder));
     }
@@ -118,6 +128,17 @@ public class MarketOrderController extends BaseController {
     @Log(title = "订单", businessType = BusinessType.DELETE)
     @DeleteMapping("/{orderIds}")
     public AjaxResult remove(@PathVariable Long[] orderIds) {
+        for (Long id : orderIds) {
+            MarketOrder order = marketOrderService.selectMarketOrderById(id);
+            if (order != null) {
+                Long userId = getUserId();
+                if (!com.campusreuse.common.core.domain.entity.SysUser.isAdmin(userId)
+                        && !userId.equals(order.getBuyerId())
+                        && !userId.equals(order.getSellerId())) {
+                    return error("订单 " + id + " 无权删除");
+                }
+            }
+        }
         return toAjax(marketOrderService.deleteMarketOrderByIds(orderIds));
     }
 
@@ -126,6 +147,13 @@ public class MarketOrderController extends BaseController {
      */
     @PostMapping("/pay/{orderId}")
     public AjaxResult payOrder(@PathVariable("orderId") Long orderId, @RequestBody MarketOrder order) {
+        MarketOrder originOrder = marketOrderService.selectMarketOrderById(orderId);
+        if (originOrder == null) {
+            return error("订单不存在");
+        }
+        if (!getUserId().equals(originOrder.getBuyerId())) {
+            return error("只有买家才能支付该订单");
+        }
         return toAjax(marketOrderService.payOrder(orderId, order.getPayWay()));
     }
 
@@ -134,6 +162,14 @@ public class MarketOrderController extends BaseController {
      */
     @PostMapping("/cancel/{orderId}")
     public AjaxResult cancelOrder(@PathVariable("orderId") Long orderId, @RequestBody MarketOrder order) {
+        MarketOrder originOrder = marketOrderService.selectMarketOrderById(orderId);
+        if (originOrder == null) {
+            return error("订单不存在");
+        }
+        Long userId = getUserId();
+        if (!userId.equals(originOrder.getBuyerId()) && !userId.equals(originOrder.getSellerId())) {
+            return error("无权取消该订单");
+        }
         return toAjax(marketOrderService.cancelOrder(orderId, order.getCancelReason()));
     }
 
@@ -159,6 +195,13 @@ public class MarketOrderController extends BaseController {
      */
     @PostMapping("/receive/{orderId}")
     public AjaxResult confirmReceive(@PathVariable("orderId") Long orderId) {
+        MarketOrder originOrder = marketOrderService.selectMarketOrderById(orderId);
+        if (originOrder == null) {
+            return error("订单不存在");
+        }
+        if (!getUserId().equals(originOrder.getBuyerId())) {
+            return error("只有买家才能确认收货");
+        }
         return toAjax(marketOrderService.confirmReceive(orderId));
     }
 
@@ -167,16 +210,31 @@ public class MarketOrderController extends BaseController {
      */
     @PostMapping("/refund/{orderId}")
     public AjaxResult applyRefund(@PathVariable("orderId") Long orderId, @RequestBody MarketOrder order) {
+        MarketOrder originOrder = marketOrderService.selectMarketOrderById(orderId);
+        if (originOrder == null) {
+            return error("订单不存在");
+        }
+        if (!getUserId().equals(originOrder.getBuyerId())) {
+            return error("只有买家才能申请退款");
+        }
         return toAjax(marketOrderService.applyRefund(orderId, order.getRefundReason()));
     }
 
     /**
      * 处理退款
      */
-    @PreAuthorize("@ss.hasPermi('market:order:refund')")
     @Log(title = "订单退款处理", businessType = BusinessType.UPDATE)
     @PostMapping("/refund/process/{orderId}")
     public AjaxResult processRefund(@PathVariable("orderId") Long orderId, @RequestBody MarketOrder order) {
+        MarketOrder originOrder = marketOrderService.selectMarketOrderById(orderId);
+        if (originOrder == null) {
+            return error("订单不存在");
+        }
+        Long userId = getUserId();
+        if (!userId.equals(originOrder.getSellerId())
+                && !com.campusreuse.common.core.domain.entity.SysUser.isAdmin(userId)) {
+            return error("无权处理该退款");
+        }
         boolean isAgree = "1".equals(order.getOrderStatus());
         return toAjax(marketOrderService.processRefund(orderId, isAgree));
     }

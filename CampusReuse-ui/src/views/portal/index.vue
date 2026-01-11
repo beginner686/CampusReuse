@@ -172,7 +172,7 @@ import {
 import { listMallGoods } from '@/api/market/goods'
 import { listDemand } from '@/api/market/demand'
 import { listCategory } from '@/api/market/category'
-import { listPublicNotice } from '@/api/system/notice'
+import { getTopNotices } from '@/api/market/notice'
 import banner1 from '@/assets/banner/banner1.png'
 import banner2 from '@/assets/banner/banner2.png'
 
@@ -193,9 +193,9 @@ const notices = ref([
 const activeNoticeIndex = ref(0)
 let noticeTimer = null
 
-// 获取公告列表
+// 获取公告列表（从校园二手交易公告管理获取）
 const getNotices = () => {
-  listPublicNotice().then(res => {
+  getTopNotices().then(res => {
     if (res.data && res.data.length > 0) {
       notices.value = res.data.map(item => item.noticeTitle)
     }

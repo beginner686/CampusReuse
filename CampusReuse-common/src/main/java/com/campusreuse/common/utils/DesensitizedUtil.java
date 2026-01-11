@@ -5,21 +5,34 @@ package com.campusreuse.common.utils;
  *
  * @author ruoyi
  */
-public class DesensitizedUtil
-{
+public class DesensitizedUtil {
     /**
      * 密码的全部字符都用*代替，比如：******
      *
      * @param password 密码
      * @return 脱敏后的密码
      */
-    public static String password(String password)
-    {
-        if (StringUtils.isBlank(password))
-        {
+    public static String password(String password) {
+        if (StringUtils.isBlank(password)) {
             return StringUtils.EMPTY;
         }
         return StringUtils.repeat('*', password.length());
+    }
+
+    /**
+     * 手机号脱敏，中间4位用*代替
+     *
+     * @param phoneNumber 手机号
+     * @return 脱敏后的手机号
+     */
+    public static String mobilePhone(String phoneNumber) {
+        if (StringUtils.isBlank(phoneNumber)) {
+            return StringUtils.EMPTY;
+        }
+        if (phoneNumber.length() != 11) {
+            return phoneNumber;
+        }
+        return StringUtils.hide(phoneNumber, 3, 7);
     }
 
     /**
@@ -28,19 +41,14 @@ public class DesensitizedUtil
      * @param carLicense 完整的车牌号
      * @return 脱敏后的车牌
      */
-    public static String carLicense(String carLicense)
-    {
-        if (StringUtils.isBlank(carLicense))
-        {
+    public static String carLicense(String carLicense) {
+        if (StringUtils.isBlank(carLicense)) {
             return StringUtils.EMPTY;
         }
         // 普通车牌
-        if (carLicense.length() == 7)
-        {
+        if (carLicense.length() == 7) {
             carLicense = StringUtils.hide(carLicense, 3, 6);
-        }
-        else if (carLicense.length() == 8)
-        {
+        } else if (carLicense.length() == 8) {
             // 新能源车牌
             carLicense = StringUtils.hide(carLicense, 3, 7);
         }
