@@ -70,15 +70,6 @@
           <el-input v-model="form.contactWay" placeholder="请输入联系方式（手机号、QQ、微信等）" />
         </el-form-item>
 
-        <el-form-item label="商品状态">
-          <el-switch
-            v-model="form.goodsStatus"
-            active-value="0"
-            inactive-value="2"
-            active-text="上架"
-            inactive-text="下架"
-          />
-        </el-form-item>
 
         <el-form-item>
           <el-button type="primary" @click="submitForm" :loading="submitting">{{ isEdit ? '保存修改' : '提交发布' }}</el-button>

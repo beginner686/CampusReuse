@@ -9,6 +9,15 @@ export function listGoods(query) {
   })
 }
 
+// 查询我的商品列表（个人中心专用）
+export function listMyGoods(query) {
+  return request({
+    url: '/market/goods/myList',
+    method: 'get',
+    params: query
+  })
+}
+
 // 查询商品详细
 export function getGoods(goodsId) {
   return request({

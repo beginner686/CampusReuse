@@ -42,7 +42,7 @@
 </template>
 
 <script setup name="MyGoods">
-import { listGoods } from "@/api/market/goods"
+import { listMyGoods } from "@/api/market/goods"
 import useUserStore from '@/store/modules/user'
 
 const { proxy } = getCurrentInstance()
@@ -54,17 +54,14 @@ const goodsList = ref([])
 const total = ref(0)
 const queryParams = ref({
   pageNum: 1,
-  pageSize: 10,
-  createBy: null
+  pageSize: 10
 })
 
 /** 查询我的商品列表 */
 function getList() {
   loading.value = true
-  // 使用Pinia获取当前登录用户名
-  queryParams.value.createBy = userStore.name
-  
-  listGoods(queryParams.value).then(response => {
+  // 直接调用 myList 接口，后端会自动过滤当前用户的商品
+  listMyGoods(queryParams.value).then(response => {
     goodsList.value = response.rows
     total.value = response.total
     loading.value = false

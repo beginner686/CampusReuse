@@ -147,6 +147,11 @@
       </el-descriptions>
       <template #footer>
         <div class="dialog-footer">
+          <!-- 待审核状态显示审核按钮 -->
+          <template v-if="viewForm.auditStatus === '0'">
+            <el-button type="danger" @click="handleRejectInView">驳 回</el-button>
+            <el-button type="primary" @click="handlePassInView">通 过</el-button>
+          </template>
           <el-button @click="viewOpen = false">关 闭</el-button>
         </div>
       </template>
@@ -308,6 +313,39 @@ function submitAudit() {
       })
     }
   })
+}
+
+/** 详情弹窗内驳回操作 */
+function handleRejectInView() {
+  proxy.$prompt('请输入驳回理由', '驳回审核', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    inputType: 'textarea',
+    inputPlaceholder: '请输入驳回理由...',
+    inputValidator: (value) => {
+      if (!value || !value.trim()) {
+        return '驳回理由不能为空'
+      }
+      return true
+    }
+  }).then(({ value }) => {
+    auditGoods(viewForm.value.goodsId, '2', value).then(() => {
+      proxy.$modal.msgSuccess("已驳回")
+      viewOpen.value = false
+      getList()
+    })
+  }).catch(() => {})
+}
+
+/** 详情弹窗内通过操作 */
+function handlePassInView() {
+  proxy.$modal.confirm('确认通过该商品的审核吗？').then(() => {
+    auditGoods(viewForm.value.goodsId, '1', '审核通过').then(() => {
+      proxy.$modal.msgSuccess("审核通过")
+      viewOpen.value = false
+      getList()
+    })
+  }).catch(() => {})
 }
 
 /** 删除按钮操作 */

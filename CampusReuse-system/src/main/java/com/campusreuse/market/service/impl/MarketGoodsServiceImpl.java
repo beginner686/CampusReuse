@@ -32,6 +32,9 @@ public class MarketGoodsServiceImpl implements IMarketGoodsService {
     @Autowired
     private AIAuditHelper aiAuditHelper;
 
+    @Autowired
+    private com.campusreuse.market.service.IMarketMessageService marketMessageService;
+
     /**
      * 查询商品
      * 
@@ -80,7 +83,8 @@ public class MarketGoodsServiceImpl implements IMarketGoodsService {
         marketGoods.setCreateBy(SecurityUtils.getUsername());
         marketGoods.setCreateTime(DateUtils.getNowDate());
         marketGoods.setDelFlag("0");
-        marketGoods.setGoodsStatus(MarketConstants.GOODS_STATUS_ON_SALE); // 默认在售
+        // 【修复】新发布商品默认下架，待审核通过后才上架
+        marketGoods.setGoodsStatus(MarketConstants.GOODS_STATUS_OFF_SHELF); // 默认下架
         marketGoods.setAuditStatus(MarketConstants.AUDIT_STATUS_PENDING); // 默认待审核
         marketGoods.setViewCount(0);
         marketGoods.setFavoriteCount(0);
@@ -93,14 +97,19 @@ public class MarketGoodsServiceImpl implements IMarketGoodsService {
             if (AuditResult.PASS.equals(result)) {
                 marketGoods.setAuditStatus(MarketConstants.AUDIT_STATUS_PASS); // 审核通过
                 marketGoods.setAuditRemark("AI 自动审核：合规");
+                // 【修复】AI审核通过时自动上架
+                marketGoods.setGoodsStatus(MarketConstants.GOODS_STATUS_ON_SALE);
             } else if (AuditResult.REJECT.equals(result)) {
                 marketGoods.setAuditStatus(MarketConstants.AUDIT_STATUS_REJECT); // 审核驳回
                 marketGoods.setAuditRemark("AI 自动审核：涉嫌违规内容");
+                // 驳回时保持下架状态
+                marketGoods.setGoodsStatus(MarketConstants.GOODS_STATUS_OFF_SHELF);
             }
-            // else MANUAL or Exception -> 保持 "0" 待审核（降级人工）
+            // else MANUAL or Exception -> 保持 "0" 待审核（降级人工），商品保持下架
         } catch (Exception e) {
             // 兜底逻辑：记录日志但不影响主流程
             marketGoods.setAuditStatus(MarketConstants.AUDIT_STATUS_PENDING); // 保持待审核状态
+            // 保持下架状态
         }
         // --- AI 自动审核逻辑结束 ---
 
@@ -210,6 +219,8 @@ public class MarketGoodsServiceImpl implements IMarketGoodsService {
 
     /**
      * 审核商品
+     * 【修复】审核状态与商品状态联动：通过时上架，驳回时下架
+     * 【新增】发送审核结果系统通知
      * 
      * @param goodsId     商品ID
      * @param auditStatus 审核状态
@@ -218,12 +229,49 @@ public class MarketGoodsServiceImpl implements IMarketGoodsService {
      */
     @Override
     public int auditGoods(Long goodsId, String auditStatus, String auditRemark) {
+        // 先查询商品信息（用于通知）
+        MarketGoods existingGoods = marketGoodsMapper.selectMarketGoodsById(goodsId);
+
         MarketGoods goods = new MarketGoods();
         goods.setGoodsId(goodsId);
         goods.setAuditStatus(auditStatus);
         goods.setAuditRemark(auditRemark);
         goods.setUpdateTime(DateUtils.getNowDate());
-        return marketGoodsMapper.updateMarketGoods(goods);
+
+        // 【修复】审核状态与商品状态联动
+        String notificationContent;
+        if (MarketConstants.AUDIT_STATUS_PASS.equals(auditStatus)) {
+            // 审核通过 -> 自动上架
+            goods.setGoodsStatus(MarketConstants.GOODS_STATUS_ON_SALE);
+            notificationContent = "您的商品【" + existingGoods.getGoodsTitle() + "】已通过审核，现已上架。";
+        } else if (MarketConstants.AUDIT_STATUS_REJECT.equals(auditStatus)) {
+            // 审核驳回 -> 自动下架
+            goods.setGoodsStatus(MarketConstants.GOODS_STATUS_OFF_SHELF);
+            notificationContent = "您的商品【" + existingGoods.getGoodsTitle() + "】未通过审核，原因：" + auditRemark;
+        } else {
+            notificationContent = null;
+        }
+
+        int result = marketGoodsMapper.updateMarketGoods(goods);
+
+        // 【新增】发送系统通知给卖家
+        if (result > 0 && existingGoods != null && notificationContent != null) {
+            try {
+                marketMessageService.sendNotification(
+                        existingGoods.getSellerId(), // 接收者：卖家
+                        "商品审核通知", // 标题
+                        notificationContent, // 内容
+                        MarketConstants.MESSAGE_TYPE_NOTICE, // 类型：系统通知
+                        goodsId, // 关联商品ID
+                        null // 发送者：系统
+                );
+            } catch (Exception e) {
+                // 通知发送失败不影响主流程
+                System.err.println("商品审核通知发送失败: " + e.getMessage());
+            }
+        }
+
+        return result;
     }
 
     /**

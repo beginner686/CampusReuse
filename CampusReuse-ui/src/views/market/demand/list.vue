@@ -7,13 +7,7 @@
         <p>发布你的心愿，让同学帮你实现 ~</p>
         <div class="banner-actions">
            <el-button type="warning" round icon="Plus" class="btn-publish" @click="handlePublish">发布求购</el-button>
-           <el-button 
-             :type="isMyDemandView ? 'success' : 'info'" 
-             round 
-             icon="User" 
-             @click="toggleMyDemandView"
-           >{{ isMyDemandView ? '返回求购大厅' : '管理我的求购' }}</el-button>
-        </div>
+         </div>
       </div>
     </div>
 
@@ -60,14 +54,7 @@
             </div>
           </div>
           <div class="demand-footer">
-             <template v-if="isMyDemandView">
-                <el-button type="primary" link icon="Edit" @click="handleEdit(item)">编辑</el-button>
-                <el-button type="danger" link icon="Delete" @click="handleDelete(item)">删除</el-button>
-                <el-button v-if="item.status === '0'" type="success" link icon="Check" @click="handleFinish(item)">标记完成</el-button>
-             </template>
-             <template v-else>
-                <el-button type="primary" link icon="ChatDotRound" @click="handleComment(item)">我以此评论回应</el-button>
-             </template>
+             <el-button type="primary" link icon="ChatDotRound" @click="handleComment(item)">我以此评论回应</el-button>
              <el-button link @click="toggleComments(item)">
                 查看评论 {{ item.commentCount ? `(${item.commentCount})` : '' }}
                 <el-icon><ArrowDown v-if="!item.showComments"/><ArrowUp v-else/></el-icon>
@@ -208,6 +195,7 @@ const total = ref(0)
 const defMsgAvatar = defAvatar
 const userStore = useUserStore()
 const route = useRoute()
+const router = useRouter()
 const publishFormRef = ref(null)
 const baseUrl = import.meta.env.VITE_APP_BASE_API
 
@@ -249,23 +237,10 @@ const publishRules = {
 
 const { queryParams } = toRefs(data)
 const submitLoading = ref(false) // 发布按钮loading
-const isMyDemandView = ref(false)
-
-/** 切换我的求购视图 */
-function toggleMyDemandView() {
-    isMyDemandView.value = !isMyDemandView.value
-    queryParams.value.pageNum = 1
-    if (isMyDemandView.value) {
-        queryParams.value.status = null // 显示所有状态的旧有求购
-    } else {
-        queryParams.value.status = '0'
-    }
-    getList()
-}
 
 function getList() {
   loading.value = true
-  const listApi = isMyDemandView.value ? '/market/demand/myList' : '/market/demand/list'
+  const listApi = '/market/demand/list'
   request({
       url: listApi,
       method: 'get',

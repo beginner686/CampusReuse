@@ -57,6 +57,19 @@ public class MarketGoodsController extends BaseController {
     }
 
     /**
+     * 查询我的商品列表（个人中心专用）
+     * 无论是否为管理员，都只能查看自己发布的商品
+     */
+    @GetMapping("/myList")
+    public TableDataInfo myList(MarketGoods marketGoods) {
+        // 强制过滤：只查询当前用户自己发布的商品，不受管理员权限影响
+        marketGoods.setSellerId(getUserId());
+        startPage();
+        List<MarketGoods> list = marketGoodsService.selectMarketGoodsList(marketGoods);
+        return getDataTable(list);
+    }
+
+    /**
      * 导出商品列表
      */
     @PreAuthorize("@ss.hasPermi('market:goods:export')")

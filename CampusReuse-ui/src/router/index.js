@@ -141,6 +141,12 @@ export const constantRoutes = [
         meta: { title: '求购大厅' }
       },
       {
+        path: 'list',
+        component: () => import('@/views/market/demand/list'),
+        name: 'DemandListPage',
+        meta: { title: '求购大厅' }
+      },
+      {
         path: 'publish',
         component: () => import('@/views/market/demand/list'),
         name: 'DemandPublish',

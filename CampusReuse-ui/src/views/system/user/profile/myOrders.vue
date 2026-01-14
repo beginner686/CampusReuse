@@ -168,7 +168,7 @@
 
 <script setup name="MyOrders">
 import { listOrder, delOrder, confirmReceive, updateOrder } from "@/api/market/order"
-import { listGoods } from "@/api/market/goods"
+import { listMyGoods } from "@/api/market/goods"
 import { addComment } from "@/api/market/comment"
 import useUserStore from '@/store/modules/user'
 import defAvatar from '@/assets/images/profile.jpg'
@@ -241,7 +241,7 @@ async function getList() {
 
     // 2. 如果是“全部”或“我卖出的”，且是第一页，则注入用户发布的宝贝（未生成订单的）
     if ((roleType.value === 'all' || roleType.value === 'seller') && queryParams.value.pageNum === 1) {
-      const goodsRes = await listGoods({ createBy: userName })
+      const goodsRes = await listMyGoods({})
       // 过滤掉已经在订单中显示的商品（逻辑：如果商品状态是已售'1'，通常已有订单，动态里以订单为准）
       goodsRows = goodsRes.rows
         .filter(g => g.goodsStatus !== '1') 
