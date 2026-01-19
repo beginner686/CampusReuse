@@ -125,6 +125,12 @@ export const constantRoutes = [
         component: () => import('@/views/market/goods/detail'),
         name: 'MyGoodsDetail',
         meta: { title: '商品详情', activeMenu: '/user/profile' }
+      },
+      {
+        path: 'my/:goodsId(\\d+)',
+        component: () => import('@/views/system/user/profile/myGoodsDetail'),
+        name: 'MyGoodsDetailPage',
+        meta: { title: '我的商品详情', activeMenu: '/user/profile' }
       }
     ]
   },

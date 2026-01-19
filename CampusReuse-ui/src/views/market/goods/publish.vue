@@ -76,6 +76,52 @@
           <el-button @click="resetForm" v-if="!isEdit">重置</el-button>
           <el-button @click="$router.push('/user/profile?activeTab=myGoods')" v-else>返回</el-button>
           <el-button @click="saveDraft" :loading="submitting" v-if="!isEdit">保存草稿</el-button>
+          
+          <!-- 上下架按钮 (仅编辑模式显示) -->
+          <el-button 
+            v-if="isEdit && form.goodsStatus === '0'" 
+            type="warning" 
+            @click="handleOffShelf" 
+            :loading="statusLoading"
+          >下架商品</el-button>
+          <el-button 
+            v-if="isEdit && form.goodsStatus === '2'" 
+            type="success" 
+            @click="handleOnShelf" 
+            :loading="statusLoading"
+          >重新上架</el-button>
+        </el-form-item>
+        
+        <!-- 状态提示 (编辑模式) -->
+        <el-form-item v-if="isEdit">
+          <el-alert 
+            v-if="form.goodsStatus === '0'" 
+            title="该商品当前状态：在售中" 
+            type="success" 
+            :closable="false" 
+            show-icon 
+          />
+          <el-alert 
+            v-else-if="form.goodsStatus === '1'" 
+            title="该商品已售出，无法操作" 
+            type="info" 
+            :closable="false" 
+            show-icon 
+          />
+          <el-alert 
+            v-else-if="form.goodsStatus === '2'" 
+            title="该商品当前状态：已下架" 
+            type="warning" 
+            :closable="false" 
+            show-icon 
+          />
+          <el-alert 
+            v-else-if="form.goodsStatus === '3'" 
+            title="该商品正在审核中，请耐心等待" 
+            type="warning" 
+            :closable="false" 
+            show-icon 
+          />
         </el-form-item>
       </el-form>
     </el-card>
@@ -83,7 +129,8 @@
 </template>
 
 <script setup name="GoodsPublish">
-import { addGoods, updateGoods, getGoods } from "@/api/market/goods"
+import { addGoods, updateGoods, getGoods, updateGoodsStatus } from "@/api/market/goods"
+import { ElMessageBox, ElMessage } from 'element-plus'
 import { getCategoryTree } from "@/api/market/category"
 import { generateAssist, estimatePrice } from "@/api/market/ai"
 
@@ -94,6 +141,7 @@ const route = useRoute()
 const submitting = ref(false)
 const aiGenerating = ref(false)
 const aiEstimating = ref(false)
+const statusLoading = ref(false)
 const categoryTree = ref([])
 const isEdit = ref(false)
 const goodsId = ref(null)
@@ -226,6 +274,64 @@ function resetForm() {
 /** 保存草稿 */
 function saveDraft() {
   proxy.$modal.msgInfo("草稿功能开发中")
+}
+
+/** 下架商品 */
+async function handleOffShelf() {
+  try {
+    await ElMessageBox.confirm(
+      '确定要下架该商品吗？下架后该商品将不会在商品大厅中展示。',
+      '下架确认',
+      {
+        confirmButtonText: '确认下架',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    )
+
+    statusLoading.value = true
+    await updateGoodsStatus(form.value.goodsId, '2')
+    
+    // 即时更新状态
+    form.value.goodsStatus = '2'
+    ElMessage.success('商品已下架')
+  } catch (error) {
+    if (error !== 'cancel') {
+      console.error('下架失败:', error)
+      ElMessage.error('下架失败，请稍后重试')
+    }
+  } finally {
+    statusLoading.value = false
+  }
+}
+
+/** 上架商品 */
+async function handleOnShelf() {
+  try {
+    await ElMessageBox.confirm(
+      '确定要重新上架该商品吗？上架后该商品将在商品大厅中展示。',
+      '上架确认',
+      {
+        confirmButtonText: '确认上架',
+        cancelButtonText: '取消',
+        type: 'success'
+      }
+    )
+
+    statusLoading.value = true
+    await updateGoodsStatus(form.value.goodsId, '0')
+    
+    // 即时更新状态
+    form.value.goodsStatus = '0'
+    ElMessage.success('商品已上架')
+  } catch (error) {
+    if (error !== 'cancel') {
+      console.error('上架失败:', error)
+      ElMessage.error('上架失败，请稍后重试')
+    }
+  } finally {
+    statusLoading.value = false
+  }
 }
 
 /** AI 生成文案 */

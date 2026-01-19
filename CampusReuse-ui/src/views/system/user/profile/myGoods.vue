@@ -72,7 +72,7 @@ function getList() {
 
 /** 查看商品详情 */
 function handleView(row) {
-  router.push({ path: '/member/goods/detail/' + row.goodsId })
+  router.push({ path: '/member/goods/my/' + row.goodsId })
 }
 
 /** 编辑商品 */

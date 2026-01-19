@@ -81,11 +81,11 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
     </update>
 
     <delete id="deleteMarketFavoriteById" parameterType="Long">
-        update market_favorite set del_flag = '2' where favorite_id = #{favoriteId}
+        delete from market_favorite where favorite_id = #{favoriteId}
     </delete>
 
     <delete id="deleteMarketFavoriteByIds" parameterType="String">
-        update market_favorite set del_flag = '2' where favorite_id in 
+        delete from market_favorite where favorite_id in 
         <foreach item="favoriteId" collection="array" open="(" separator="," close=")">
             #{favoriteId}
         </foreach>
