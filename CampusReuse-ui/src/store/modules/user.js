@@ -40,9 +40,14 @@ const useUserStore = defineStore(
           getInfo().then(res => {
             const user = res.user
             let avatar = user.avatar || ""
+            console.log('[DEBUG] 原始avatar:', avatar)
+            console.log('[DEBUG] isEmpty(avatar):', isEmpty(avatar))
+            console.log('[DEBUG] isHttp(avatar):', isHttp(avatar))
             if (!isHttp(avatar)) {
               avatar = (isEmpty(avatar)) ? defAva : import.meta.env.VITE_APP_BASE_API + avatar
             }
+            console.log('[DEBUG] 最终avatar:', avatar)
+            console.log('[DEBUG] VITE_APP_BASE_API:', import.meta.env.VITE_APP_BASE_API)
             if (res.roles && res.roles.length > 0) { // 验证返回的roles是否是一个非空数组
               this.roles = res.roles
               this.permissions = res.permissions

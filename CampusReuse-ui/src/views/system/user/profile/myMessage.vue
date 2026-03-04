@@ -210,19 +210,38 @@ const filteredContacts = computed(() => {
 
 // 获取图片地址
 function getImageUrl(url) {
-  if (!url || url === "") return defAvatar
-  const baseApi = import.meta.env.VITE_APP_BASE_API
-  // 如果已经是完整URL（http/https开头）或者是data:开头的base64，直接返回
-  if (url.startsWith('http') || url.startsWith('https') || url.startsWith('data:') || url.startsWith('/src/')) {
+  if (!url) {
+    return defAvatar
+  }
+
+  const baseApi = import.meta.env.VITE_APP_BASE_API || ''
+
+  // 远程地址或 data/blob 直接返回
+  if (
+    url.startsWith('http://') ||
+    url.startsWith('https://') ||
+    url.startsWith('data:') ||
+    url.startsWith('blob:')
+  ) {
     return url
   }
-  // 处理 RuoYi 常见的路径情况，确保拼接正确
-  if (url.startsWith('/profile') || url.startsWith('profile')) {
-     const path = url.startsWith('/') ? url : '/' + url
-     return baseApi + path
+
+  // 前端打包后的静态资源路径
+  if (url.startsWith('/assets/')) {
+    return url
   }
-  // 兜底方案
-  return url.startsWith('/') ? (baseApi + url) : (baseApi + '/' + url)
+
+  // 后端静态映射资源，保持 /profile/** 访问（该路径可匿名访问）
+  if (url.startsWith('/profile/')) {
+    return `${baseApi}${url}`
+  }
+
+  // 已经带 baseApi 前缀时避免重复拼接
+  if (baseApi && url.startsWith(baseApi + '/')) {
+    return url
+  }
+
+  return `${baseApi}${url.startsWith('/') ? url : `/${url}`}`
 }
 
 // 初始化加载联系人
@@ -633,6 +652,8 @@ onUnmounted(() => {
       display: flex;
       flex-direction: column;
       background: #fff;
+      min-width: 0;
+      min-height: 0;
       
       .empty-chat {
          flex: 1;
@@ -645,6 +666,7 @@ onUnmounted(() => {
          flex: 1;
          display: flex;
          flex-direction: column;
+         min-height: 0;
          
          .chat-header {
             height: 60px;
@@ -659,6 +681,7 @@ onUnmounted(() => {
 
          .chat-messages {
             flex: 1;
+            min-height: 0;
             padding: 20px;
             overflow-y: auto;
             background: #f9f9f9;
@@ -722,6 +745,7 @@ onUnmounted(() => {
 
          .chat-input-area {
             height: 140px;
+            flex-shrink: 0;
             border-top: 1px solid #ebeef5;
             padding: 15px;
             display: flex;
